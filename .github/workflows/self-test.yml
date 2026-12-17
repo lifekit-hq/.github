@@ -1,0 +1,26 @@
+name: Self-test
+
+# Calls this repository's reusable workflows from the same commit, so a change to
+# one runs here before callers pin it.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  # Fails if git mode checks out a shallow clone: secrets-scan.yml stops with an
+  # error instead of scanning one commit.
+  secrets-scan-git-reads-full-history:
+    name: secrets-scan git mode reads full history
+    permissions:
+      contents: read
+    uses: ./.github/workflows/secrets-scan.yml
+    with:
+      mode: git
