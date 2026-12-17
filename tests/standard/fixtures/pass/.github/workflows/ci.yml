@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  standard:
+    uses: lifekit-hq/.github/.github/workflows/standard.yml@v2
+  gitleaks-full:
+    name: Gitleaks full-history scan
+    uses: lifekit-hq/.github/.github/workflows/secrets-scan.yml@v2
+    with:
+      mode: git
+      runner: '"ubuntu-latest"'
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: dotnet restore backend/FinanceSentry.sln --locked-mode

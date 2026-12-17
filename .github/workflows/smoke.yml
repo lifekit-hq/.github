@@ -1,0 +1,114 @@
+name: Smoke (reusable)
+
+# Post-deploy smoke journeys (REPO-STANDARD.md S2): a read-only Playwright run against the
+# stack that was just deployed, signed in as a dedicated smoke user, no mocks. Lifted from the
+# 'Live e2e smoke (deployed stack)' step of finance-sentry's deploy workflow.
+#
+# Call it as a job that `needs` the deploy job, on the runner that can reach the deployed
+# host, so a failed smoke fails the deploy run:
+#
+#   smoke:
+#     needs: deploy
+#     uses: lifekit-hq/.github/.github/workflows/smoke.yml@v2
+#     with:
+#       base-url: ${{ vars.FRONTEND_BASE_URL }}
+#       runner: '["self-hosted", "lifekit-vps"]'
+#     secrets:
+#       smoke-email: ${{ secrets.E2E_LIVE_LOGTO_EMAIL }}
+#       smoke-password: ${{ secrets.E2E_LIVE_LOGTO_PASSWORD }}
+#
+# The journeys are the caller's Playwright specs under `<directory>/<e2e-dir>`; AGENTS.md lists
+# them. They stay under five minutes and assert outcomes.
+
+on:
+  workflow_call:
+    inputs:
+      base-url:
+        description: "The deployed app's public origin; the OIDC redirect returns to it, so the smoke starts there"
+        required: true
+        type: string
+      directory:
+        description: "The folder holding the Playwright config and the e2e folder"
+        required: false
+        type: string
+        default: "frontend"
+      config:
+        description: "The live Playwright config, relative to directory"
+        required: false
+        type: string
+        default: "playwright.live.config.ts"
+      e2e-dir:
+        description: "The folder of the journeys, relative to directory"
+        required: false
+        type: string
+        default: "e2e"
+      playwright-version:
+        description: "The @playwright/test version, and the tag of the Playwright image that carries its browsers"
+        required: false
+        type: string
+        default: "1.62.1"
+      runner:
+        description: "JSON runs-on value, e.g. \"ubuntu-latest\" or [\"self-hosted\", \"linux\"]"
+        required: false
+        type: string
+        default: '"ubuntu-latest"'
+    secrets:
+      smoke-email:
+        description: "The smoke user's email, read by the journeys as E2E_LIVE_LOGTO_EMAIL"
+        required: true
+      smoke-password:
+        description: "The smoke user's password, read by the journeys as E2E_LIVE_LOGTO_PASSWORD"
+        required: true
+
+permissions: {}
+
+jobs:
+  smoke:
+    name: Live e2e smoke (deployed stack)
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      # Runs in the Playwright image on the host network so it resolves a tailnet name; the
+      # sources are copied out of the read-only mount so npm never writes into the workspace.
+      # The container holds no lockfile for @playwright/test, so it installs the one pinned
+      # version: this is the single install in the standard that is not frozen by a lockfile.
+      - name: Run the journeys
+        env:
+          E2E_LIVE_LOGTO_EMAIL: ${{ secrets.smoke-email }}
+          E2E_LIVE_LOGTO_PASSWORD: ${{ secrets.smoke-password }}
+          BASE_URL: ${{ inputs.base-url }}
+          DIRECTORY: ${{ inputs.directory }}
+          CONFIG: ${{ inputs.config }}
+          E2E_DIR: ${{ inputs.e2e-dir }}
+          PLAYWRIGHT_VERSION: ${{ inputs.playwright-version }}
+        run: |
+          set -euo pipefail
+          # Secrets are masked automatically; mask the values explicitly too so a derived or
+          # reformatted echo (a trace line, a URL) cannot leak them.
+          echo "::add-mask::$E2E_LIVE_LOGTO_EMAIL"
+          echo "::add-mask::$E2E_LIVE_LOGTO_PASSWORD"
+          # CI=true enables the config's single retry with a trace on that retry; the trace
+          # lands in a host directory so it outlives the --rm container.
+          results="$RUNNER_TEMP/live-smoke-results"
+          rm -rf "$results" && mkdir -p "$results"
+          docker run --rm --network host -e CI=true -e E2E_LIVE_LOGTO_EMAIL -e E2E_LIVE_LOGTO_PASSWORD \
+            -e E2E_LIVE_BASE_URL="$BASE_URL" \
+            -e E2E_DIR -e CONFIG -e PLAYWRIGHT_VERSION \
+            -v "$PWD/$DIRECTORY:/repo:ro" -v "$results:/work/test-results" -w /work \
+            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble" \
+            bash -c 'cp -r "/repo/$E2E_DIR" "/repo/$CONFIG" . \
+              && npm i --no-save --no-audit --no-fund "@playwright/test@$PLAYWRIGHT_VERSION" \
+              && npx playwright test --config "$CONFIG"'
+
+      - name: Keep the traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-smoke-results
+          path: ${{ runner.temp }}/live-smoke-results
+          if-no-files-found: ignore
+          retention-days: 7

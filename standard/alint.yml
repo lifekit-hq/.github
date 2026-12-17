@@ -1,0 +1,169 @@
+# The file-shaped items of REPO-STANDARD.md, run by standard/check.sh over a repository's
+# tracked tree with alint (https://github.com/zeropier/alint) unchanged. A rule id is the
+# standard item's id, plus a suffix where one item has several rules; a waiver names the item. Workflow-wide items (C2, G3, G4, G6, S2) need
+# "some file has X", which alint's per-file rules cannot say; check.sh holds those.
+version: 1
+
+# The repository is walked as committed, never its dependency or build folders.
+ignore:
+  - node_modules
+  - .standard
+  - dist
+  - bin
+  - obj
+  - .git
+
+rules:
+  - id: F1-root
+    kind: file_absent
+    paths: ["*.md", "!README.md", "!AGENTS.md", "!CLAUDE.md", "!VISION.md", "!CONTEXT.md", "!CHANGELOG.md"]
+    root_only: true
+    level: error
+    message: "F1: root Markdown is README, AGENTS, CLAUDE, VISION, CONTEXT and CHANGELOG only; durable docs go in docs/, specs in specs/"
+
+  - id: F1-readme
+    kind: file_exists
+    paths: README.md
+    root_only: true
+    level: error
+    message: "F1: the repository root must hold README.md (see templates/)"
+
+  - id: F1-agents
+    kind: file_exists
+    paths: AGENTS.md
+    root_only: true
+    level: error
+    message: "F1: the repository root must hold AGENTS.md (see templates/)"
+
+  - id: F1-claude
+    kind: file_exists
+    paths: CLAUDE.md
+    root_only: true
+    level: error
+    message: "F1: the repository root must hold CLAUDE.md (see templates/)"
+
+  - id: F1-vision
+    kind: file_exists
+    paths: VISION.md
+    root_only: true
+    level: error
+    message: "F1: the repository root must hold VISION.md (see templates/)"
+
+  - id: F1-context
+    kind: file_exists
+    paths: CONTEXT.md
+    root_only: true
+    level: error
+    message: "F1: the repository root must hold CONTEXT.md (see templates/)"
+
+  - id: F2
+    kind: file_content_matches
+    paths: CLAUDE.md
+    pattern: '\A\s*@AGENTS\.md\s*\z'
+    level: error
+    message: "F2: CLAUDE.md is the single line @AGENTS.md"
+
+  - id: F3-lines
+    kind: file_max_lines
+    paths: AGENTS.md
+    max_lines: 199
+    level: error
+    message: "F3: AGENTS.md is under 200 lines; move procedures into skills and facts into docs/"
+
+  - id: F3-sections
+    kind: markdown_required_headings
+    paths: AGENTS.md
+    headings:
+      - "*"
+      - "## What this is"
+      - "*"
+      - "## Commands"
+      - "*"
+      - "## Where truth lives"
+      - "*"
+      - "## Held paths"
+      - "*"
+      - "## Gotchas"
+      - "*"
+    level: error
+    message: "F3: AGENTS.md sections, in order: What this is, Commands, Where truth lives, Held paths, Gotchas (Smoke journeys sits before Gotchas where the repository deploys)"
+
+  - id: F3-links
+    kind: markdown_links_resolve
+    paths: AGENTS.md
+    level: error
+    message: "F3: every relative link in AGENTS.md resolves"
+
+  - id: F4-lines
+    kind: file_max_lines
+    paths: VISION.md
+    max_lines: 99
+    level: error
+    message: "F4: VISION.md is under 100 lines"
+
+  - id: F4-sections
+    kind: markdown_required_headings
+    paths: VISION.md
+    headings:
+      - "*"
+      - "## Purpose"
+      - "## Who it serves"
+      - "## Accepts"
+      - "## Resists"
+      - "## Success"
+      - "*"
+    level: error
+    message: "F4: VISION.md sections, in order: Purpose, Who it serves, Accepts, Resists, Success"
+
+  - id: F5
+    kind: file_min_lines
+    paths: CONTEXT.md
+    min_lines: 3
+    level: error
+    message: "F5: CONTEXT.md is the domain glossary and holds at least one term"
+
+  - id: P3-exists
+    kind: file_exists
+    paths: .infinitary/settings.json
+    level: error
+    message: "P3: .infinitary/settings.json carries the repository's scope and rigor"
+
+  - id: P3-rigor
+    kind: json_path_matches
+    paths: .infinitary/settings.json
+    path: "$.rigor"
+    matches: '^(quick|standard|reviewed)$'
+    level: error
+    message: "P3: .infinitary/settings.json rigor is quick, standard or reviewed"
+
+  - id: P3-scope
+    kind: json_path_matches
+    paths: .infinitary/settings.json
+    path: "$.scope"
+    matches: '.{20,}'
+    level: error
+    message: "P3: .infinitary/settings.json scope states what belongs in the repository, taken from VISION.md Accepts"
+
+  # check.sh drops a violation when the file is listed in the k3-exceptions input at no more
+  # than its listed length; every other file over the cap fails.
+  - id: K3
+    kind: file_max_lines
+    paths:
+      - "**/*.{ts,tsx,js,mjs,cjs,py,cs,sh,scss,css,go,rs,java,kt}"
+      - "!**/*.d.ts"
+      - "!**/*.min.*"
+      - "!**/*.generated.*"
+      - "!**/*.g.cs"
+      - "!**/Migrations/**"
+      - "!**/package-lock.json"
+    max_lines: 1000
+    level: error
+
+  # Copies of shared tooling: a workflow with a shared piece's name that does not call the
+  # shared one, or a step that re-implements one (T1).
+  - id: T1
+    kind: file_content_forbidden
+    paths: ".github/workflows/*.yml"
+    pattern: 'gitleaks/releases/download|googleapis/release-please-action|merge:auto|merge:review'
+    level: error
+    message: "T1: this workflow re-implements shared tooling (secret scan, release-please, merge class); call lifekit-hq/.github instead"

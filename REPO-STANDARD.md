@@ -1,233 +1,164 @@
-# lifekit Repo Gold Standard
+# Repository gold standard
 
-The one definition of what a lifekit-hq repository looks like. **Reference
-implementation: [lifekit-common](https://github.com/lifekit-hq/lifekit-common)** —
-when this document and that repo disagree, fix one of them, never fork the standard
-silently. Each repo carries its own harness (CLAUDE.md, hooks) so it works
-standalone; CI calls pinned reusable workflows from
-[lifekit-hq/.github](https://github.com/lifekit-hq/.github). This document is what
-those per-repo copies must agree on.
+Version 2. What every kept repository in lifekit-hq and dsdevq has. It replaces version 1,
+which had 53 items and one shared check (the merge class); this version has 31 items and holds
+15 by check: 14 in `standard.yml`, and K4 in each repository's own architecture test.
 
-## 1. Repo metadata
+This file is one layer of several. Rules that hold for all work live above it and are not
+restated here: the agent platform's own rules (changes land through a reviewed pull request
+at green, its test rules, consent before anything sensitive), the owner's standing directions,
+and the guard hook on the server. Facts of one project live below it, in that repository's
+`AGENTS.md`. Each rule is kept once, at the highest layer where it holds, and a rule broken
+twice gets a check instead of more words.
 
-- [ ] One-sentence description that says what the repo *is*, not what it hopes to be
-- [ ] Topics set (stack + domain)
-- [ ] **Squash merges only**; merge commits and rebase-merge disabled
-- [ ] Delete branch on merge
-- [ ] Main effectively protected: all changes land via PR with CI green — including agent work
+Each item says how it is held:
 
-## 2. Labels
+- **check**: the shared `standard.yml` workflow fails the pull request. File-shaped items
+  run in [alint](https://github.com/zeropier/alint) with `standard/alint.yml`; the
+  workflow-wide ones, the waivers and the file-size exceptions run in `standard/check.sh`; the
+  pull request title runs in `amannn/action-semantic-pull-request`.
+- **setting**: a repository setting, recorded in the register below.
+- **review**: judged in review. Kept to a few.
 
-- [ ] `P1` (firm: sized, acceptance criteria) / `P2` (named, unsized fog)
-- [ ] `needs-refinement` — fog that needs slicing before it can be sized
-- [ ] `devclaw-ready` — sized, criteria firm, dispatchable to an agent
-- [ ] `merge:auto` (green merges without review: internal tooling, CI and
-      infrastructure hygiene, dependency bumps, docs, test-only changes, restore-class
-      fixes) / `merge:review` (product-facing or architecture-changing: needs the
-      captain's review) - see "Merge class" below
-- [ ] Area labels as the repo needs them; no priority prefixes in titles
+## 1. Files
 
-### Merge class
+- [ ] **F1** Markdown at the root is only `README.md`, `AGENTS.md`, `CLAUDE.md`, `VISION.md`,
+      `CONTEXT.md`, plus `CHANGELOG.md` where releases are cut. `LICENSE` where public; tool
+      dotfiles are fine. Durable docs live in `docs/`, specs in `specs/`. *check*
+- [ ] **F2** `CLAUDE.md` is the single line `@AGENTS.md`, for sessions opened by hand. *check*
+- [ ] **F3** `AGENTS.md` is under 200 lines, with these sections in this order: What this is
+      (two lines and a link to `VISION.md`), Commands (setup, check, run, deploy), Where truth
+      lives, Held paths (paths whose merge waits for the owner's click), Smoke journeys (repos
+      that deploy), Gotchas (each one cost a real session). It restates nothing from this file,
+      and its relative links resolve. *check*
+- [ ] **F4** `VISION.md`, under 100 lines: purpose, who it serves, what it accepts and what it
+      resists (scope written as rules a reviewer can test a change against), and how success is
+      measured. Milestones live with the backlog, not here. *check* (present, sections)
+- [ ] **F5** `CONTEXT.md` is the domain glossary; code, docs and agents use its words. *check*
+- [ ] **F6** A procedure agents repeat (a release step, screen baselines, a new module) is a skill
+      in `.agents/skills/<name>/SKILL.md`, not prose in `AGENTS.md`. *review*
 
-Ruling 2026-10-19, the auto-merge class:
+## 2. Planning
 
-- **Merges green without review (`merge:auto`):** internal tooling, CI and
-  infrastructure hygiene, dependency bumps, docs, test-only changes, restore-class
-  fixes.
-- **Reviewed by the captain (`merge:review`):** product-facing changes (behaviour a
-  user sees) and architecture-changing ones (module boundaries, shared contracts in
-  lifekit-common, schemas and migrations, identity and security, deploy topology).
+- [ ] **P1** The backlog lives in one place: the agent platform's task record. GitHub issues
+      are for reports from outside only; an issue a contributor files is triaged into the task
+      record and closed with a link. *review*
+- [ ] **P2** Milestones are project tags in the task record, named for the outcome
+      (`M<n> — <outcome>`), never a date, and each says when it is done. They live with the
+      backlog, not in `VISION.md` and not as GitHub milestones. *review*
+- [ ] **P3** `.infinitary/settings.json` carries the repository's scope, taken from what
+      `VISION.md` accepts, and its rigor. *check* (present once `VISION.md` is)
 
-Every PR carries exactly one of the two labels; the reusable
-[`merge-class.yml`](.github/workflows/merge-class.yml) check fails a PR with none or
-both, and each repo's CI calls it as a required check. Unsure means `merge:review`.
-The one exemption: PRs whose head branch starts with `release-please--` count as
-`merge:auto` without a label, so the weekly release never sees a failed check on the
-release commit.
+## 3. Repository settings
 
-Restart condition: an auto-merged PR causes an incident, then that sub-class returns
-to `merge:review` until the gate catches it.
+- [ ] **R1** Squash merges only; delete the branch on merge. *setting*
+- [ ] **R2** A one-sentence description of what the repository is, and topics. *setting*
+- [ ] **R3** Public repositories: `main` protected with the required checks; GitHub secret
+      scanning, push protection and private vulnerability reporting on. Private repositories on
+      the free plan cannot be protected; the merge review is the gate there. *setting*
 
-## 3. Planning
+## 4. Commits and releases
 
-- [ ] Issue titles: imperative sentence, no priority prefix (priority = label)
-- [ ] P1 issues: traceability first (destination / why this exists), then acceptance
-      criteria, then shape (N PRs — never time estimates). P2/P3 stay one-liners
-- [ ] Milestones: `M<n> — <outcome>` — named for the outcome, never a date
-- [ ] Every issue traces to a destination; a backlog without a destination is a junk drawer
+- [ ] **C1** Conventional commits. The pull request title is the squash subject and carries the
+      highest-ranked type in it (`feat` > `fix` > `perf`/`refactor` > `docs` > `chore`/`test`).
+      *check*
+- [ ] **C2** release-please keeps the release pull request and `CHANGELOG.md` through the shared
+      `release-please.yml`; the shared `weekly-release.yml` merges it on Mondays; both sign in
+      as the release bot app, never `GITHUB_TOKEN`. Publishing hangs off the release event. A
+      repository that ships no release says so in a waiver. *check*
 
-## 4. Git
+## 5. CI
 
-- [ ] Branches: `<type>/<issue#>-<slug>` (conventional-commit type), via `gh issue develop`
-- [ ] Conventional commits; scope = module/package/spec (`feat(ui): …`, `fix(041): …`) —
-      release-please parses these into the CHANGELOG
-- [ ] PR body: what + why, then a **Validation** section stating exactly what was run and green
+- [ ] **G1** One `check` command runs locally exactly what CI runs, and `AGENTS.md` names it.
+      *review*
+- [ ] **G2** Every pull request runs lint with zero warnings, a format check, the tests and a
+      build of every shipped artifact. No soft-fail steps. Which tests get written is the
+      platform's built-in test rule, so there is no coverage floor to chase. *review*
+- [ ] **G3** Shared jobs come from lifekit-hq/.github, pinned to the standard's version tag:
+      `standard.yml` and `secrets-scan.yml` (full history) on every pull request. *check*
+- [ ] **G4** Installs are frozen to the lockfile (`npm ci`, `dotnet restore --locked-mode`,
+      `uv sync --locked` or hashed requirements). A global or `--no-save` install of a tool is not
+      the project's dependencies and is fine. Dependabot watches every ecosystem, GitHub
+      Actions included, with a 7-day cooldown; security updates skip the cooldown. Dependency
+      install scripts run only for packages on an allowlist. *check* (installs and Dependabot
+      for npm, dotnet, uv, yarn and pnpm; the allowlist and pip's hashed requirements stay in
+      review)
+- [ ] **G5** Dependency advisories and a licence allowlist run on every pull request; an ignored
+      advisory carries a reason and a revisit condition. *review*
+- [ ] **G6** Every workflow that runs on `push` or `pull_request` carries the concurrency block;
+      caches use the toolchain's own flag; public pull request jobs run on hosted runners and a
+      private caller passes its runner labels as an input. *check* (concurrency)
+- [ ] **G7** Docker builds copy manifests before sources, never rely on cache-mount contents
+      across `RUN` steps, and write the build cache from `main` only. *review*
 
-## 5. Releases
+## 6. Code
 
-- [ ] release-please maintains the release PR: version bump (lockstep across packages
-      where the repo publishes several) + generated `CHANGELOG.md`, via the
-      `release-please.yml` reusable workflow pinned from
-      [lifekit-hq/.github](https://github.com/lifekit-hq/.github)
-- [ ] Weekly Release cron (Mondays 08:00 UTC) merges the pending release PR, via the
-      `weekly-release.yml` reusable workflow; `workflow_dispatch` = "release now".
-      Both templates authenticate as a release bot GitHub App (a short-lived
-      installation token minted per run), never `GITHUB_TOKEN` — a `GITHUB_TOKEN`
-      push fires no workflows, so a release PR pushed with it never gets the
-      required checks and can never merge. An app-token merge is a real push, so
-      release-please's own tag/publish trigger fires without an explicit dispatch
-- [ ] Publishing (npm to GitHub Packages, images to GHCR, deploys) hangs off the
-      release-created event, never off ad-hoc pushes
+- [ ] **K1** Follow the repository's existing pattern before any outside one. New tools and
+      products are TypeScript, Python where the domain fixes it; existing repositories keep
+      their language. *review*
+- [ ] **K2** Local-first and containerized; one store per kind of data; scale on a measured
+      requirement, not a guess. *review*
+- [ ] **K3** No source file over 1,000 lines. Files already over it are listed in the check's
+      input and may not grow. *check*
+- [ ] **K4** Inside a product, each module owns its schema, reads other modules through ports,
+      and an architecture test keeps it liftable in one pull request. *check* (the repository's
+      architecture test)
 
-## 6. CI gates
+## 7. Running services
 
-Every PR runs the repo's full gate set unconditionally — no soft-fail steps:
+For repositories that deploy.
 
-- [ ] Lint (zero errors, zero warnings policy where the toolchain supports it)
-- [ ] Format check (Prettier/formatter from the shared `@lifekit-hq/config` presets
-      where the stack allows)
-- [ ] Tests (with coverage floors once a suite exists — ratchet, never lower)
-- [ ] Build (all shippable artifacts, including docs/catalog builds like Storybook)
-- [ ] Dependency advisories + license allowlist (`pip-audit`, `npm audit` /
-      dependency-review, or the toolchain's equivalent). Every ignored advisory carries
-      a reason and a revisit condition in the config, never a bare ignore
-- [ ] Secret scanning (gitleaks or equivalent) on every PR — the `secrets-scan.yml`
-      reusable workflow where the toolchain allows it
-
-**CI conventions:**
-
-- [ ] Concurrency is the caller's job — every workflow file that runs on `push` or
-      `pull_request` carries:
-      ```yaml
-      concurrency:
-        group: ${{ github.workflow }}-${{ github.ref }}
-        cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-      ```
-      Exception: the workflow that calls `merge-class.yml` keys its group per run on
-      `release-please--*` branches, because a cancelled run is a failed check-run to
-      `weekly-release.yml`; copy the group from
-      [`merge-class.yml`](.github/workflows/merge-class.yml).
-- [ ] Dependency caching uses the toolchain's built-in flag where one exists
-      (`cache: npm` for `actions/setup-node`, `cache: pip` for
-      `actions/setup-python`); .NET/NuGet caches explicitly:
-      ```yaml
-      - uses: actions/cache@v4
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Packages.props') }}
-          restore-keys: nuget-${{ runner.os }}-
-      ```
-- [ ] Docker builds: copy manifests before sources, never rely on cache-mount
-      contents across `RUN` steps, and write the gha buildx cache from the default
-      branch only
-- [ ] Public-repo PR jobs run on hosted runners (`ubuntu-latest`); a private caller
-      passes its own runner labels through the template's `runner` input — never
-      hardcode private runner labels as a template default
-- [ ] The repo setting "Allow GitHub Actions to create and approve pull requests"
-      is irrelevant once release automation runs on the app token, not
-      `GITHUB_TOKEN`
-
-## 7. Agent harness (in-repo, independent)
-
-- [ ] `CLAUDE.md` at the root: what the repo is, how to run it, the mandatory gates,
-      and these conventions restated repo-specifically. An agent landing in the repo
-      cold must find everything it needs there
-- [ ] Pre-commit hook (husky + lint-staged or equivalent) enforcing the same gates
-      locally that CI enforces remotely — agents and humans hit the same wall
-- [ ] Markdown at the repo root is `README.md`, `CLAUDE.md`, and — where devclaw
-      manages the repo — its machine-maintained onboarding set (`AGENTS.md` pointer,
-      `ARCHITECTURE.md`), which devclaw's onboarding writes at the root and its
-      staleness signals watch there. `LICENSE` and the release-please-managed
-      `CHANGELOG.md` also belong at the root; tool/config dotfiles are fine.
-      Everything else: durable docs live in `docs/`, specs in `specs/` — session
-      artifacts don't get files
-- [ ] `SECURITY.md` at the root, with GitHub private vulnerability reporting enabled:
-      state the boundary (what is and is not defended) and the reporting channel.
-      Promise no response time nobody is on call for
-- [ ] Machine-facing contracts (env vars, exit codes, event schemas, tool lists) each
-      get a reference doc under `docs/reference/` pinned by a doc-sync test - a contract
-      no test can see rots silently
-- [ ] Runbooks are shaped as failure modes: for each, one distinguishing check and
-      one action
+- [ ] **S1** The platform contract, owned by lifekit-stack and checked by its deploy: health and
+      readiness, `/metrics`, JSON logs with the trace id, OTLP traces, behind the edge, runs
+      alone. Its own topics once the events platform exists.
+- [ ] **S2** Deploys run only from `main` through CI. The shared `smoke.yml` then runs the
+      journeys `AGENTS.md` lists: under 5 minutes, read-only against production, asserting
+      outcomes. A failure fails the deploy. *check*
+- [ ] **S3** `docs/runbook.md` is shaped as failure modes: one distinguishing check and one
+      action each. *review*
+- [ ] **S4** A repository that runs untrusted code ships `docs/threat-model.md`. *review*
 
 ## 8. README
 
-The README is the product narrative, in this order. A section that does not apply is
-omitted, never left as a stub:
+- [ ] **D1** What it is and how to run it come first; every capability claim carries its tier
+      (production, experimental, paper); non-goals are listed; a docs map and the licence close
+      it. No process history and no claim a reader cannot verify. *review*
 
-- [ ] What it is, in one paragraph, then how to run it (install / quick start) - before
-      any architecture
-- [ ] Honest status: every capability claim carries its evidence tier where the claim
-      is made - **production** (exercised live), **experimental** (built, not
-      load-bearing), **paper** (specified, not built)
-- [ ] What it deliberately excludes / is NOT - the non-goals, so scope creep by
-      osmosis stays visible
-- [ ] Docs map (a link to `docs/INDEX.md` or the list itself) and license
-- [ ] No process history in the README (which issue closed what, incident war
-      stories) - that lives in the changelog and the commits. No superlative a reader
-      cannot verify from the repo
-- [ ] A repo that executes untrusted code (agent output, third-party scripts) also
-      ships `docs/threat-model.md`: what the boundary defends against, what it does
-      not, and how the boundary is verified from inside
+## 9. UI and UX
 
-## 9. Platform contract
+For repositories with a user interface. Reserved: the design plan writes this section, one
+short set of principles over the shared lifekit-common base.
 
-Every repo that ships a running service meets the same platform contract, so the
-platform (owned by `lifekit-stack`, by no product) can run, observe, and secure it
-without knowing what it does. The stack's deploy checks the health/readiness, metrics,
-JSON-log, OTLP and behind-the-edge items, through a static declaration check plus a
-running-container check, not by convention. The topics item is not checked there until a
-broker exists.
+## 10. Shared tooling
 
-- [ ] Health and readiness endpoints
-- [ ] `/metrics` in Prometheus format
-- [ ] JSON logs carrying the trace id
-- [ ] OTLP traces, with one `traceparent` propagated end to end
-- [ ] Sits behind the edge: TLS and identity are the edge's job, and the service trusts
-      the forwarded OIDC identity instead of running its own login. Authorization stays
-      the service's own
-- [ ] Owns its topics (planned; applies once the events platform exists): events it
-      publishes are on topics it owns, and events are the cross-product data path - never
-      another product's database or tables
-- [ ] Runs alone: its own repo, image, database, CI and release cadence, needing only a
-      stub identity provider. Shared code arrives only as versioned `lifekit-common`
-      packages, and the consumer chooses when to bump
+- [ ] **T1** A workflow, config or component two repositories need is built once: workflows and
+      templates in lifekit-hq/.github, packages and presets in lifekit-common. A copy in one
+      repository is replaced by the shared piece when it fits unchanged; otherwise a waiver says
+      why. *check* (known copies)
 
-## 10. Module rule (products)
-
-Inside a product, modules follow the same separation as products do:
-
-- [ ] Each module owns its schema
-- [ ] Cross-module reads go through read ports, never into another module's tables
-- [ ] Extractability: a module can be lifted into its own process in one PR that touches
-      only its folder plus one port adapter. Enforce it with an architecture test in CI
+| Shared piece | Home |
+| --- | --- |
+| `standard.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml`, `python-ci.yml`, `AGENTS.md` and `VISION.md` templates | lifekit-hq/.github |
+| `screen-baselines.yml`, `@lifekit-hq/*` packages, lint and format presets | lifekit-common |
 
 ## Adoption
 
-Amended 2026-09-06: supply-chain gates (6), `SECURITY.md` + reference docs + runbook
-shape (7), and the README section (8) - borrowed after a code-level read of
-[shleder/vetto](https://github.com/shleder/vetto)'s repo hygiene; each repo's adoption
-issue below re-audits against them.
+- Version 2 removes from version 1: the `merge:auto` and `merge:review` labels (and
+  `merge-class.yml`), branch names from `gh issue develop`, `CLAUDE.md` as the main harness
+  file, the required pre-commit hook, `SECURITY.md` in each repository (the organization
+  default in this repository covers it) and the coverage floor.
+- Each amendment raises the version and tags the shared workflows (`v2`, `v3`, ...). Dependabot
+  proposes the new tag in every repository, and that pull request fails until the repository
+  meets the new items, so an amendment re-audits every repository by itself.
+- Waivers are inputs to `standard.yml` in the repository's own CI, each with its reason; the
+  check prints them on every run.
+- Frozen repositories are exempt until they are unfrozen; adoption is then their first change.
+- This repository holds the organization's community-health files at its root, so it waives F1
+  for them, and it calls its own workflows from the same commit, so it waives C2, G3 and T1;
+  its waivers print on every run like any other.
+- Out of scope: archived repositories, configuration mirrors written by a sync job, and
+  personal practice repositories that hold no product.
 
-Amended 2026-10-02: the platform contract (9) and module rule (10) apply to new repos
-now; existing repos adopt them through their adoption re-audits as the platform pieces
-they depend on land.
-
-Audit a repo against the checklist, file one issue per repo titled
-"Adopt the repo gold standard", fix the gaps in one or two PRs, link the issue here.
-Divergence is allowed where a repo genuinely differs (e.g. no published packages →
-no publish job) — note the divergence in the repo's CLAUDE.md rather than silently
-skipping.
-
-Per-repo adoption issues (filed 2026-08-25, implementation 2026-08-29;
-[lifekit-common](https://github.com/lifekit-hq/lifekit-common) is the reference and
-needs none):
-
-- [devclaw#695](https://github.com/lifekit-hq/devclaw/issues/695)
-- [finance-sentry#470](https://github.com/lifekit-hq/finance-sentry/issues/470)
-- [lifekit-dashboard#84](https://github.com/lifekit-hq/lifekit-dashboard/issues/84)
-- [lifekit-stack#130](https://github.com/lifekit-hq/lifekit-stack/issues/130)
-- [career-kit#42](https://github.com/lifekit-hq/career-kit/issues/42)
-- [lifekit#2](https://github.com/lifekit-hq/lifekit/issues/2)
-- [lifekit-health#2](https://github.com/lifekit-hq/lifekit-health/issues/2)
-- [openclaw-config#2](https://github.com/lifekit-hq/openclaw-config/issues/2)
+| Repository | Tier | Version | Waivers |
+| --- | --- | --- | --- |
+| (filled in by each adoption) | | | |

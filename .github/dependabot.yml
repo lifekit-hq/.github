@@ -1,0 +1,12 @@
+# The shared workflows pin third-party actions by version or SHA; Dependabot proposes each bump
+# after a 7-day cooldown (REPO-STANDARD.md G4). Security updates skip the cooldown.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5

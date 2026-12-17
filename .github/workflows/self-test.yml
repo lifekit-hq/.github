@@ -24,3 +24,39 @@ jobs:
     uses: ./.github/workflows/secrets-scan.yml
     with:
       mode: git
+
+  # The shared standard run on this repository from the same commit, so a change to a rule is
+  # tried here before callers pin it. The waivers are the ones REPO-STANDARD.md's Adoption names.
+  standard-on-itself:
+    name: standard.yml on this repository
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/standard.yml
+    with:
+      standard-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      waivers: |
+        F1: this repository holds the organization's community-health files at its root
+        C2: this repository ships shared workflows by git tag, not a package, and calls none of them
+        G3: this repository is the source of the shared workflows and calls them from the same commit
+        T1: this repository is where the shared secret scan, release-please and weekly-release live
+
+  # Passing and failing fixtures taken from real repositories: each case breaks one item and
+  # expects exactly that item to fail (tests/standard/run.sh).
+  standard-fixtures:
+    name: standard fixtures pass and fail as expected
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the workflows and scripts
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+          shellcheck standard/*.sh tests/standard/run.sh
+      - name: Run the fixtures
+        run: |
+          ALINT="$(standard/install-alint.sh | tail -1)"
+          export ALINT
+          tests/standard/run.sh
