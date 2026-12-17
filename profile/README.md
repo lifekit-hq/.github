@@ -70,7 +70,7 @@ Products share nothing by code or runtime. The only things they have in common a
 | Repo | What it is |
 |---|---|
 | [**lifekit-stack**](https://github.com/lifekit-hq/lifekit-stack) | Composition root - infrastructure-as-code that deploys the whole stack to a fresh VPS |
-| [**lifekit-common**](https://github.com/lifekit-hq/lifekit-common) | Shared library, consumed as versioned packages; the reference implementation of the repo standard |
+| [**lifekit-common**](https://github.com/lifekit-hq/lifekit-common) | Shared library, consumed as versioned packages |
 | [**lifekit**](https://github.com/lifekit-hq/lifekit) | The file-based personal-AI framework (the engine) |
 | [**devclaw**](https://github.com/lifekit-hq/devclaw) | Archived. An autonomous software-development loop behind MCP: a GitHub issue in, a reviewed and merged pull request out. Experimental; its README says what was proven |
 | [**finance-sentry**](https://github.com/lifekit-hq/finance-sentry) | Personal finance platform: bank, crypto, and brokerage sync with budgets and alerts |

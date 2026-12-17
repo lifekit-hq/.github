@@ -147,9 +147,11 @@ short set of principles over the shared lifekit-common base.
   `merge-class.yml`), branch names from `gh issue develop`, `CLAUDE.md` as the main harness
   file, the required pre-commit hook, `SECURITY.md` in each repository (the organization
   default in this repository covers it) and the coverage floor.
-- Each amendment raises the version and tags the shared workflows (`v2`, `v3`, ...). Dependabot
-  proposes the new tag in every repository, and that pull request fails until the repository
-  meets the new items, so an amendment re-audits every repository by itself.
+- Each amendment that changes a rule raises the version: a new major tag (`v3`) on the shared
+  workflows, with `standard.yml`'s `standard-ref` default bumped to it in the same change.
+  Dependabot proposes the new tag in every repository, and that pull request fails until the
+  repository meets the new items, so an amendment re-audits every repository by itself. A fix
+  that changes no rule moves the major tag (`v2`) to the fixed commit; callers pin the major.
 - Waivers are inputs to `standard.yml` in the repository's own CI, each with its reason; the
   check prints them on every run.
 - Frozen repositories are exempt until they are unfrozen; adoption is then their first change.

@@ -36,7 +36,7 @@ jobs:
     with:
       standard-ref: ${{ github.event.pull_request.head.sha || github.sha }}
       waivers: |
-        F1: this repository holds the organization's community-health files at its root
+        F1: the organization's community-health files (CODE_OF_CONDUCT, CONTRIBUTING, PRIVACY, SECURITY, SUPPORT) and REPO-STANDARD.md live at this root
         C2: this repository ships shared workflows by git tag, not a package, and calls none of them
         G3: this repository is the source of the shared workflows and calls them from the same commit
         T1: this repository is where the shared secret scan, release-please and weekly-release live
@@ -57,6 +57,7 @@ jobs:
           shellcheck standard/*.sh tests/standard/run.sh
       - name: Run the fixtures
         run: |
-          ALINT="$(standard/install-alint.sh | tail -1)"
+          path=$(standard/install-alint.sh)
+          ALINT=$(tail -1 <<<"$path")
           export ALINT
           tests/standard/run.sh

@@ -11,6 +11,9 @@ concurrency:
 
 jobs:
   standard:
+    permissions:
+      contents: read
+      pull-requests: read
     uses: lifekit-hq/.github/.github/workflows/standard.yml@v2
   gitleaks-full:
     name: Gitleaks full-history scan

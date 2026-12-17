@@ -16,5 +16,5 @@ Org-level defaults and standards for every `lifekit-hq` repository.
 
 1. `REPO-STANDARD.md` here is the single source; it never forks silently.
 2. Each kept repository calls `standard.yml` and `secrets-scan.yml` from here, pinned to the standard's version tag (`v2`). The check fails its pull requests on the machine-held items.
-3. An amendment raises the version and moves the tag. Dependabot proposes the new tag in every repository, and that pull request fails until the repository meets the new items, so each amendment re-audits every repository by itself.
+3. An amendment that changes a rule is a new major tag (`v3`). Dependabot proposes it in every repository, and that pull request fails until the repository meets the new items, so each amendment re-audits every repository by itself. A fix that changes no rule moves the current major tag.
 4. A repository that genuinely differs passes a waiver to `standard.yml`, with a reason. The check prints every waiver on every run; it never skips an item silently.

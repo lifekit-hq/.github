@@ -42,12 +42,12 @@ rules:
     level: error
     message: "F1: the repository root must hold CLAUDE.md (see templates/)"
 
-  - id: F1-vision
+  - id: F4-exists
     kind: file_exists
     paths: VISION.md
     root_only: true
     level: error
-    message: "F1: the repository root must hold VISION.md (see templates/)"
+    message: "F4: the repository root must hold VISION.md (see templates/)"
 
   - id: F1-context
     kind: file_exists

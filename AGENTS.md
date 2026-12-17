@@ -31,7 +31,6 @@ Their merge waits for the owner's click, because every kept repository's CI runs
 
 ## Gotchas
 
-- A change to a rule in `standard/` fails every repository's next Dependabot pull request until it meets the rule; add the item to the standard's version tag in the same change.
-- After merging a standard change, tag a new version and move the major tag (`v2`) to it; callers pin the tag, not `main`.
+- Release procedure: a change to a rule is a new major (`v3`, `v3.0.0`): bump the Version in REPO-STANDARD.md and the `standard-ref` default in `standard.yml` in the same change, so Dependabot proposes the tag and each repository's pull request fails until it meets the item. A change to no rule moves the current major tag to the fixed commit. Never move a major for a rule change: it fails every repository's next pull request at once.
 - `alint` reads a repository with `root_only` and a directory path as "missing"; leave `root_only` off for paths like `.infinitary/settings.json`.
-- `standard.yml` checks out this repository at its `standard-ref` input; a caller that bumps the tag without the input runs the new workflow with the old rules.
+- `standard.yml` checks out this repository at its `standard-ref` input; callers leave it unset so the default, this workflow's own major, applies. The self-test fails when the default and the Version differ.

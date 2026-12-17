@@ -10,6 +10,18 @@ name: Standard (reusable)
 # File-shaped items run in alint (https://github.com/zeropier/alint), unchanged; the
 # workflow-wide ones and the waiver and exception handling are standard/check.sh.
 # Every waiver is an input with a reason, and every run prints it.
+#
+# Call it from a pull request workflow; the title job needs pull-requests: read, so a caller
+# whose default token is read-only grants it:
+#
+#   standard:
+#     permissions:
+#       contents: read
+#       pull-requests: read
+#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v2
+#     with:
+#       waivers: |
+#         F4: VISION.md lands with the adoption change
 
 on:
   workflow_call:
@@ -25,7 +37,7 @@ on:
         type: string
         default: ""
       standard-ref:
-        description: "The tag of lifekit-hq/.github whose scripts and rules to run; keep it equal to the tag this workflow is called at."
+        description: "The tag whose rules to run. Callers leave it unset: the default is this workflow's own major, bumped in the same change that cuts a new major. It exists so the self-test can run the commit under test."
         required: false
         type: string
         default: "v2"
@@ -55,7 +67,9 @@ jobs:
           path: .standard
 
       - name: Fetch alint
-        run: echo "ALINT=$(.standard/standard/install-alint.sh | tail -1)" >> "$GITHUB_ENV"
+        run: |
+          path=$(.standard/standard/install-alint.sh)
+          echo "ALINT=$(tail -1 <<<"$path")" >> "$GITHUB_ENV"
 
       - name: Check the standard
         env:

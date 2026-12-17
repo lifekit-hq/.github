@@ -46,10 +46,10 @@ mutate() {
 }
 
 run pass "$here/fixtures/pass" ""
-run fail-finance-sentry-before-the-standard "$here/fixtures/fail-finance-sentry" "C2 F1 F3 G3 G4 G6 P3 S2 T1"
+run fail-finance-sentry-before-the-standard "$here/fixtures/fail-finance-sentry" "C2 F3 F4 G3 G4 G6 S2 T1"
 
 mutate F1-extra-root-markdown F1 'echo "# notes" > DESIGN.md'
-mutate F1-missing-vision F1 "rm VISION.md; sed -i 's/ See \[VISION.md\](VISION.md)\.//' AGENTS.md"
+mutate F4-missing-vision F4 "rm VISION.md; sed -i 's/ See \[VISION.md\](VISION.md)\.//' AGENTS.md"
 mutate F2-claude-md-is-prose F2 'printf "# Claude\nSee AGENTS.md\n" > CLAUDE.md'
 mutate F3-agents-over-199-lines F3 'for i in $(seq 1 200); do echo "- filler $i" >> AGENTS.md; done'
 mutate F3-agents-section-order F3 "python3 - <<'P'
@@ -71,6 +71,10 @@ open('.github/workflows/ci.yml','w').write(s[:a]+s[b:])
 P"
 mutate G4-no-cooldown G4 "sed -i '/cooldown:/,+1d' .github/dependabot.yml"
 mutate G4-unfrozen-npm G4 "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml"
+mutate G4-unfrozen-dockerfile-restore G4 "mkdir docker; printf 'FROM sdk\nRUN dotnet restore App.sln\n' > docker/Dockerfile; git init -q; git add -A"
+mutate G4-flag-order-throwaway-install-passes "" "echo '      - run: npm install --no-audit --no-save x' >> .github/workflows/ci.yml"
+mutate G3-exact-tag-pin G3 "sed -i 's#standard.yml@v2#standard.yml@v2.0.0#' .github/workflows/ci.yml"
+mutate P3-held-once-vision-is "" "rm VISION.md .infinitary/settings.json; sed -i 's/ See \\[VISION.md\\](VISION.md)\\.//' AGENTS.md" WAIVERS="F4: adopting step by step"
 mutate G4-throwaway-npm-install-passes "" "echo '      - run: npm i --no-save --no-audit @playwright/test@1.62.1' >> .github/workflows/ci.yml"
 mutate G4-unlocked-dotnet-restore G4 "sed -i 's/ --locked-mode//' .github/workflows/ci.yml"
 mutate G6-no-concurrency G6 "python3 - <<'P'
@@ -90,9 +94,9 @@ mutate K3-listed-exception-holds "" 'for i in $(seq 1 1100); do echo "const a$i 
 mutate K3-listed-exception-grew K3 'for i in $(seq 1 1101); do echo "const a$i = $i;"; done > big.ts' K3_EXCEPTIONS="big.ts=1100"
 
 # Waivers: one with a reason turns a failure into a printed line; one without fails; one for an item that passes warns.
-mutate waiver-with-reason-passes-and-prints "" "rm VISION.md; sed -i 's/ See \[VISION.md\](VISION.md)\.//' AGENTS.md" WAIVERS="F1: vision lands with the adoption change"
+mutate waiver-with-reason-passes-and-prints "" "rm VISION.md; sed -i 's/ See \[VISION.md\](VISION.md)\.//' AGENTS.md" WAIVERS="F4: vision lands with the adoption change"
 case "$LAST_OUT" in
-  *"F1 waived: vision lands with the adoption change"*) echo "ok   waiver-prints-its-reason" ;;
+  *"F4 waived: vision lands with the adoption change"*) echo "ok   waiver-prints-its-reason" ;;
   *) echo "FAIL waiver-prints-its-reason"; fails=$((fails + 1)) ;;
 esac
 refused() { # refused <name> <waivers>: the run stops on the waiver itself
@@ -104,6 +108,11 @@ refused waiver-without-reason-is-refused "F1:"
 refused waiver-for-unknown-item-is-refused "Z9: because"
 mutate waiver-for-passing-item-warns "" 'true' WAIVERS="F1: not needed"
 if grep -q 'Stale waiver' <<<"$LAST_OUT"; then echo "ok   stale-waiver-warns"; else echo "FAIL stale-waiver-warns"; fails=$((fails + 1)); fi
+
+# standard.yml's standard-ref default is its own major, bumped with each new major (AGENTS.md).
+default=$(sed -n '/standard-ref:/,/default:/s/.*default: "\(.*\)"/\1/p' "$here/../../.github/workflows/standard.yml")
+version=$(sed -n 's/^Version \([0-9][0-9]*\)\..*/\1/p' "$here/../../REPO-STANDARD.md" | head -1)
+if [[ -n "$version" && "$default" == "v$version" ]]; then echo "ok   standard-ref default is v$version"; else echo "FAIL standard-ref default '$default' is not v$version"; fails=$((fails + 1)); fi
 
 if (( fails )); then echo "$fails case(s) failed"; exit 1; fi
 echo "all cases passed"

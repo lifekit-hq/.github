@@ -80,7 +80,8 @@ fi
 # --- workflow-wide items ---
 wf=.github/workflows
 shared='lifekit-hq/\.github/\.github/workflows'
-tag='v[0-9]+(\.[0-9]+\.[0-9]+)?'
+# The major only: the tag moves for a rule-free fix and a new major carries each rule change (AGENTS.md).
+tag='v[0-9]+'
 shopt -s nullglob
 workflows=("$wf"/*.yml "$wf"/*.yaml)
 shopt -u nullglob
@@ -102,9 +103,9 @@ if ((${#workflows[@]})); then
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
     if ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to a version tag such as v2"
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v2 (not an exact tag or a branch)"
     fi
-  done < <(grep -nE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
+  done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
@@ -137,7 +138,7 @@ install_files=("${workflows[@]}")
 while IFS= read -r f; do install_files+=("$f"); done < <(git ls-files '*Dockerfile*' '**/Dockerfile*' 2>/dev/null | sort -u)
 if ((${#install_files[@]})); then
   frozen_patterns=(
-    '\bnpm (install|i)\b(?! +(-g|--global|--no-save))'
+    '\bnpm (install|i)\b(?!.*\s(-g|--global|--no-save)\b)'
     '\bdotnet restore\b(?!.*--locked-mode)'
     '\buv sync\b(?!.*--(locked|frozen))'
     '\byarn install\b(?!.*--(frozen-lockfile|immutable))'
@@ -146,7 +147,7 @@ if ((${#install_files[@]})); then
   for p in "${frozen_patterns[@]}"; do
     while IFS=: read -r file line _; do
       add G4 "$file" "G4:$line: install is not frozen to the lockfile (npm ci, dotnet restore --locked-mode, uv sync --locked, pnpm install --frozen-lockfile)"
-    done < <(grep -nP -- "$p" "${install_files[@]}" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)
+    done < <(grep -HnP -- "$p" "${install_files[@]}" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)
   done
 fi
 
@@ -171,6 +172,13 @@ if $deploys; then
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"
   fi
+fi
+
+# P3 is held once VISION.md is: a repository adopting step by step reports the missing
+# VISION.md under F4 alone.
+if [[ ! -f VISION.md ]]; then
+  grep -v $'^P3[^\t]*\t' "$violations" >"$violations.p3" || true
+  mv "$violations.p3" "$violations"
 fi
 
 # --- apply waivers, print, decide ---
