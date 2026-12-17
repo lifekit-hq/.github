@@ -13,7 +13,7 @@ An item the shared `standard.yml` fails a pull request on.
 An input to `standard.yml` that excuses one item for one repository. It carries a reason and prints on every run.
 
 **Version tag**:
-The tag (`v2`, `v2.0.0`) callers pin the shared workflows to. An amendment to the standard raises it, and Dependabot proposes it.
+The major tag (`v2`) callers pin the shared workflows to; each release also carries an exact tag (`v2.0.0`) that callers do not pin. An amendment to the standard raises it, and Dependabot proposes it.
 
 **Kept repository**:
 A repository the standard applies to. Frozen and archived repositories, mirrors and practice repositories are out of scope.

@@ -6,7 +6,7 @@
 # fixtures/pass is built from lifekit-common's release callers, lifekit-stack's CI callers and
 # secret scan, and finance-sentry's Dependabot file, deploy workflow header, AGENTS.md headings
 # and glossary. fixtures/fail-finance-sentry is finance-sentry's own files from before the
-# standard, unchanged. Each case below copies the passing fixture, breaks exactly one item the
+# standard, unchanged except that its README is cut to the first 12 lines. Each case below copies the passing fixture, breaks exactly one item the
 # way a real repository breaks it, and expects exactly that item (and no other) to fail.
 # shellcheck disable=SC2016  # the mutation snippets are single-quoted on purpose: they expand inside the copy
 set -euo pipefail
