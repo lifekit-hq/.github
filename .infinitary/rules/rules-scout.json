@@ -1,0 +1,5 @@
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-rule.schema.json",
+  "name": "Rules scout",
+  "when": { "kind": "weekly", "days": ["monday"], "times": ["09:00"], "timeZone": "Europe/Berlin" }
+}
