@@ -69,7 +69,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Runs in the Playwright image on the host network so it resolves a tailnet name; the
       # sources are copied out of the read-only mount so npm never writes into the workspace.
