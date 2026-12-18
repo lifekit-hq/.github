@@ -1,0 +1,5 @@
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
+  "scope": "Bank, crypto and brokerage sync, money figures, alerts and the MCP surface of the Finance Sentry platform.",
+  "rigor": "reviewed"
+}

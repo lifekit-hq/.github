@@ -1,0 +1,111 @@
+name: Standard (reusable)
+
+# The machine-held items of REPO-STANDARD.md, run on every pull request of every kept
+# repository: F1-F5 files, P3 settings, C1 pull request title, C2 release workflows, G3 shared
+# calls by version tag, G4 frozen installs and Dependabot cooldown, G6 concurrency, K3 file
+# size, S2 smoke job and T1 copies of shared tooling.
+#
+# Callers pin this workflow to the standard's version tag; Dependabot proposes the next tag,
+# and that pull request fails until the repository meets the new items.
+# File-shaped items run in alint (https://github.com/zeropier/alint), unchanged; the
+# workflow-wide ones and the waiver and exception handling are standard/check.sh.
+# Every waiver is an input with a reason, and every run prints it.
+#
+# Call it from a pull request workflow; the title job needs pull-requests: read, so a caller
+# whose default token is read-only grants it:
+#
+#   standard:
+#     permissions:
+#       contents: read
+#       pull-requests: read
+#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v2
+#     with:
+#       waivers: |
+#         F4: VISION.md lands with the adoption change
+
+on:
+  workflow_call:
+    inputs:
+      waivers:
+        description: "One 'ITEM: reason' per line. A waiver without a reason fails the run; every waiver prints on every run."
+        required: false
+        type: string
+        default: ""
+      k3-exceptions:
+        description: "One 'path=lines' per line: a source file already over 1,000 lines passes while it stays at or under its listed lines."
+        required: false
+        type: string
+        default: ""
+      standard-ref:
+        description: "The tag whose rules to run. Callers leave it unset: the default is this workflow's own major, bumped in the same change that cuts a new major. It exists so the self-test can run the commit under test."
+        required: false
+        type: string
+        default: "v2"
+      runner:
+        description: "JSON runs-on value, e.g. \"ubuntu-latest\" or [\"self-hosted\", \"linux\"]"
+        required: false
+        type: string
+        default: '"ubuntu-latest"'
+
+permissions: {}
+
+jobs:
+  files:
+    name: standard items
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      # Inside the workspace because checkout refuses a path outside it; alint ignores .standard.
+      - uses: actions/checkout@v4
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+
+      - name: Fetch alint
+        run: |
+          path=$(.standard/standard/install-alint.sh)
+          echo "ALINT=$(tail -1 <<<"$path")" >> "$GITHUB_ENV"
+
+      - name: Check the standard
+        env:
+          WAIVERS: ${{ inputs.waivers }}
+          K3_EXCEPTIONS: ${{ inputs.k3-exceptions }}
+          REPO: ${{ github.repository }}
+        run: .standard/standard/check.sh "$GITHUB_WORKSPACE"
+
+  # C1: the pull request title is the squash subject, so it is a conventional commit subject.
+  # The action is maintained and used unchanged; the rank rule (highest type wins) stays in review.
+  title:
+    name: pull request title (C1)
+    if: github.event_name == 'pull_request' || github.event_name == 'pull_request_target'
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Waiver
+        if: contains(inputs.waivers, 'C1:')
+        run: echo "C1 waived; the standard items job prints the reason"
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        if: ${{ !contains(inputs.waivers, 'C1:') }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            chore
+            test
+            ci
+            build
+            revert
+            style
+          requireScope: false

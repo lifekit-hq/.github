@@ -1,0 +1,47 @@
+name: Deploy to VPS
+
+# Deploys the images Docker Build published for one commit, by that commit's SHA — never :main.
+on:
+  # A main push deploys once Docker Build has published its images: only a successful run for a
+  # push to main, so a failed or partial publish never deploys.
+  workflow_run:
+    workflows: [Docker Build]
+    types: [completed]
+    branches: [main]
+  # Manual deploy / rollback: `sha` names the commit whose images to deploy.
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit SHA to deploy (rollback). Empty = the head of the selected branch.
+        required: false
+        type: string
+
+jobs:
+  deploy:
+    name: pull + deploy by commit SHA
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # One production stack: deploys queue, never overlap. On the job, so a skipped run never
+    # takes the group's pending slot from a real deploy.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    runs-on: [self-hosted, lifekit-vps, finance-sentry]
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Deploy
+        run: ./docker/deploy.sh
+
+  smoke:
+    needs: deploy
+    uses: lifekit-hq/.github/.github/workflows/smoke.yml@v2
+    with:
+      base-url: ${{ vars.FRONTEND_BASE_URL }}
+      runner: '["self-hosted", "lifekit-vps", "finance-sentry"]'
+    secrets:
+      smoke-email: ${{ secrets.E2E_LIVE_LOGTO_EMAIL }}
+      smoke-password: ${{ secrets.E2E_LIVE_LOGTO_PASSWORD }}

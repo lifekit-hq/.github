@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# Runs the machine-held items of REPO-STANDARD.md over one repository checkout.
+#
+#   standard/check.sh <repo-root>
+#
+# Environment:
+#   ALINT           alint binary (default: alint on PATH)
+#   WAIVERS         one "ITEM: reason" per line; every waiver prints on every run
+#   K3_EXCEPTIONS   one "path=lines" per line; a listed file passes while it stays at or under its lines
+#   REPO            owner/name, for messages only
+#
+# File-shaped items run in alint (standard/alint.yml). The items that need "some workflow
+# has X" (C2, G3, G4, G6, S2) run here, because alint's rules judge one file at a time.
+# Exit 1 when any item fails after waivers; C1 (the pull request title) runs in standard.yml.
+set -euo pipefail
+
+root=${1:?usage: check.sh <repo-root>}
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+alint=${ALINT:-alint}
+cd "$root"
+
+# C1 runs as its own job in standard.yml, so it is a valid waiver here too.
+known_items=" F1 F2 F3 F4 F5 P3 C1 C2 G3 G4 G6 K3 S2 T1 "
+
+violations=$(mktemp)
+trap 'rm -f "$violations"' EXIT
+
+add() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >>"$violations"; }
+
+declare -A waived=()
+echo "::group::Waivers in force"
+if [[ -z "$(tr -d '[:space:]' <<<"${WAIVERS:-}")" ]]; then
+  echo "none"
+else
+  while IFS= read -r line; do
+    [[ -z "${line//[[:space:]]/}" ]] && continue
+    item=${line%%:*}
+    reason=${line#*:}
+    item=$(tr -d '[:space:]' <<<"$item")
+    reason=$(sed 's/^[[:space:]]*//;s/[[:space:]]*$//' <<<"$reason")
+    if [[ "$line" != *:* || -z "$reason" || "$known_items" != *" $item "* ]]; then
+      echo "::error title=Bad waiver::'$line' must read 'ITEM: reason' with a known item and a non-empty reason"
+      exit 1
+    fi
+    waived[$item]=$reason
+    echo "$item waived: $reason"
+  done <<<"$WAIVERS"
+fi
+echo "::endgroup::"
+
+# --- alint: F1-F5, P3, K3, T1 ---
+alint_json=$(mktemp)
+"$alint" -c "$here/alint.yml" check -f json >"$alint_json" || true
+if ! jq -e '.results' "$alint_json" >/dev/null 2>&1; then
+  echo "::error title=alint failed::alint produced no result; its output follows"
+  cat "$alint_json"
+  exit 1
+fi
+jq -r '.results[] | .id as $id | (.violations[]?, .analysis_failures[]?) | [$id, (.path // "."), (.message // "analysis failure")] | @tsv' \
+  "$alint_json" >>"$violations"
+rm -f "$alint_json"
+
+# --- K3 listed exceptions ---
+if [[ -n "$(tr -d '[:space:]' <<<"${K3_EXCEPTIONS:-}")" ]]; then
+  filtered=$(mktemp)
+  while IFS=$'\t' read -r id path msg; do
+    if [[ "$id" == K3 ]]; then
+      limit=$(awk -F= -v p="$path" '{gsub(/[[:space:]]/,"",$1); gsub(/[[:space:]]/,"",$2)} $1==p {print $2}' <<<"$K3_EXCEPTIONS" | head -1)
+      actual=$(grep -oE 'file has [0-9]+' <<<"$msg" | grep -oE '[0-9]+' || echo 0)
+      if [[ -n "$limit" ]]; then
+        if (( actual <= limit )); then continue; fi
+        msg="K3: $path grew to $actual lines; its listed exception allows $limit and may not grow"
+      fi
+    fi
+    printf '%s\t%s\t%s\n' "$id" "$path" "$msg" >>"$filtered"
+  done <"$violations"
+  mv "$filtered" "$violations"
+fi
+
+# --- workflow-wide items ---
+wf=.github/workflows
+shared='lifekit-hq/\.github/\.github/workflows'
+# The major only: the tag moves for a rule-free fix and a new major carries each rule change (AGENTS.md).
+tag='v[0-9]+'
+shopt -s nullglob
+workflows=("$wf"/*.yml "$wf"/*.yaml)
+shopt -u nullglob
+
+calls() { # calls <workflow-file-name>: every caller line for one shared workflow
+  grep -hE "uses:[[:space:]]*$shared/$1@" "${workflows[@]}" 2>/dev/null || true
+}
+
+# C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
+for name in release-please.yml weekly-release.yml; do
+  if ! calls "$name" | grep -qE "@$tag([[:space:]]|\$)"; then
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v2); a repository that ships no release waives C2 with a reason"
+  fi
+done
+
+# G3: shared calls are pinned to a version tag, and standard.yml and secrets-scan.yml run.
+if ((${#workflows[@]})); then
+  while IFS=: read -r file line text; do
+    ref=${text##*@}
+    ref=${ref%%[[:space:]#]*}
+    if ! grep -qE "^$tag\$" <<<"$ref"; then
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v2 (not an exact tag or a branch)"
+    fi
+  done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
+fi
+for name in standard.yml secrets-scan.yml; do
+  if ! calls "$name" | grep -q .; then
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v2)"
+  fi
+done
+
+# G4: Dependabot watches every ecosystem with a cooldown; installs are frozen. A global or
+# --no-save install is a throwaway tool install, not the project's dependencies.
+dependabot=
+for f in .github/dependabot.yml .github/dependabot.yaml; do [[ -f $f ]] && dependabot=$f; done
+if [[ -z "$dependabot" ]]; then
+  add G4 ".github/dependabot.yml" "G4: Dependabot config is missing"
+else
+  ecosystems=$(grep -cE '^[[:space:]]*-?[[:space:]]*package-ecosystem:' "$dependabot" || true)
+  cooldowns=$(grep -cE '^[[:space:]]+cooldown:' "$dependabot" || true)
+  if (( ecosystems == 0 )); then
+    add G4 "$dependabot" "G4: Dependabot watches no ecosystem"
+  elif (( cooldowns < ecosystems )); then
+    add G4 "$dependabot" "G4: $ecosystems ecosystems but $cooldowns cooldown blocks; each needs cooldown: default-days: 7"
+  fi
+  if ! grep -qE 'package-ecosystem:[[:space:]]*"?github-actions' "$dependabot"; then
+    add G4 "$dependabot" "G4: Dependabot does not watch github-actions"
+  fi
+  while IFS= read -r days; do
+    if (( days < 7 )); then add G4 "$dependabot" "G4: cooldown default-days is $days; it is at least 7"; fi
+  done < <(grep -oE 'default-days:[[:space:]]*[0-9]+' "$dependabot" | grep -oE '[0-9]+' || true)
+fi
+install_files=("${workflows[@]}")
+while IFS= read -r f; do install_files+=("$f"); done < <(git ls-files '*Dockerfile*' '**/Dockerfile*' 2>/dev/null | sort -u)
+if ((${#install_files[@]})); then
+  frozen_patterns=(
+    '\bnpm (install|i)\b(?!.*\s(-g|--global|--no-save)\b)'
+    '\bdotnet restore\b(?!.*--locked-mode)'
+    '\buv sync\b(?!.*--(locked|frozen))'
+    '\byarn install\b(?!.*--(frozen-lockfile|immutable))'
+    '\bpnpm install\b(?!.*--frozen-lockfile)'
+  )
+  for p in "${frozen_patterns[@]}"; do
+    while IFS=: read -r file line _; do
+      add G4 "$file" "G4:$line: install is not frozen to the lockfile (npm ci, dotnet restore --locked-mode, uv sync --locked, pnpm install --frozen-lockfile)"
+    done < <(grep -HnP -- "$p" "${install_files[@]}" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)
+  done
+fi
+
+# G6: a workflow triggered by push or pull_request carries the concurrency block.
+for file in "${workflows[@]}"; do
+  triggers=$(awk '/^on:/ {on=1; print; next} on && /^[^[:space:]#]/ {on=0} on {print}' "$file" | sed 's/[[:space:]]*#.*//')
+  if grep -qE '(^|[^_a-z])(push|pull_request|pull_request_target)([^_a-z]|$)' <<<"$triggers" \
+     && ! grep -qE '^concurrency:' "$file"; then
+    add G6 "$file" "G6: runs on push or pull_request but has no top-level concurrency block"
+  fi
+done
+
+# S2: a repository that deploys runs the shared smoke job and lists its journeys.
+deploys=false
+for file in "${workflows[@]}"; do
+  [[ "$(basename "$file")" == deploy*.y*ml ]] && deploys=true
+done
+if $deploys; then
+  if ! calls smoke.yml | grep -qE "@$tag([[:space:]]|\$)"; then
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v2)"
+  fi
+  if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
+    add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"
+  fi
+fi
+
+# P3 is held once VISION.md is: a repository adopting step by step reports the missing
+# VISION.md under F4 alone.
+if [[ ! -f VISION.md ]]; then
+  grep -v $'^P3[^\t]*\t' "$violations" >"$violations.p3" || true
+  mv "$violations.p3" "$violations"
+fi
+
+# --- apply waivers, print, decide ---
+failed=0
+declare -A hit=()
+sort -u "$violations" | while IFS=$'\t' read -r id path msg; do
+  printf '%s\t%s\t%s\n' "${id%%-*}" "$path" "$msg"
+done >"$violations.sorted"
+mv "$violations.sorted" "$violations"
+while IFS=$'\t' read -r item path msg; do
+  if [[ -n "${waived[$item]+x}" ]]; then
+    hit[$item]=1
+    echo "waived $item: $path - $msg"
+    continue
+  fi
+  echo "::error file=$path,title=$item::$msg"
+  failed=1
+done <"$violations"
+for item in "${!waived[@]}"; do
+  if [[ -z "${hit[$item]+x}" && "$item" != C1 ]]; then
+    echo "::warning title=Stale waiver::$item is waived ('${waived[$item]}') but the repository passes it; remove the waiver"
+  fi
+done
+
+if (( failed )); then
+  echo "standard: FAILED ${REPO:+for $REPO}"
+  exit 1
+fi
+echo "standard: passed ${REPO:+for $REPO}"
