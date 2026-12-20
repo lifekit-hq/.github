@@ -49,6 +49,11 @@ run pass "$here/fixtures/pass" ""
 run fail-finance-sentry-before-the-standard "$here/fixtures/fail-finance-sentry" "C2 F3 F4 G3 G4 G6 S2 T1"
 
 mutate F1-extra-root-markdown F1 'echo "# notes" > DESIGN.md'
+# U3: a user-interface repository keeps PRODUCT.md and DESIGN.md at its root; F1 allows exactly those two, and only with ui: true.
+mutate U3-ui-design-context-passes "" 'printf "# Product\n" > PRODUCT.md; printf "# Design\n" > DESIGN.md' UI=true
+mutate U3-ui-missing-design-fails U3 'printf "# Product\n" > PRODUCT.md' UI=true
+mutate U3-ui-extra-root-markdown-fails F1 'printf "# Product\n" > PRODUCT.md; printf "# Design\n" > DESIGN.md; echo "# notes" > NOTES.md' UI=true
+mutate U3-no-ui-design-context-fails F1 'printf "# Product\n" > PRODUCT.md; printf "# Design\n" > DESIGN.md'
 mutate F4-missing-vision F4 "rm VISION.md; sed -i 's/ See \[VISION.md\](VISION.md)\.//' AGENTS.md"
 mutate F2-claude-md-is-prose F2 'printf "# Claude\nSee AGENTS.md\n" > CLAUDE.md'
 mutate F3-agents-over-199-lines F3 'for i in $(seq 1 200); do echo "- filler $i" >> AGENTS.md; done'
