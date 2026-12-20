@@ -1,8 +1,8 @@
 # Repository gold standard
 
-Version 2. What every kept repository in lifekit-hq and dsdevq has. It replaces version 1,
-which had 53 items and one shared check (the merge class); this version has 31 items and holds
-15 by check: 14 in `standard.yml`, and K4 in each repository's own architecture test.
+Version 3. What every kept repository in lifekit-hq and dsdevq has. It replaces version 2, which had
+31 items and left section 9 reserved; this version has 34 items and holds 18 by check: 15 in
+`standard.yml`, K4 in each repository's own architecture test, and U1 and U2 in lifekit-common's checks.
 
 This file is one layer of several. Rules that hold for all work live above it and are not
 restated here: the agent platform's own rules (changes land through a reviewed pull request
@@ -126,8 +126,16 @@ For repositories that deploy.
 
 ## 9. UI and UX
 
-For repositories with a user interface. Reserved: the design plan writes this section, one
-short set of principles over the shared lifekit-common base.
+For repositories with a user interface, which the shared `standard.yml` takes as `ui: true`.
+
+- [ ] **U1** Screens are built from `@lifekit-hq/*` tokens and components at lifekit-common's
+      current major, never from copied values. lifekit-chrome-check holds it with its version-lag
+      rule. *check* (lifekit-common)
+- [ ] **U2** Screens follow lifekit-common's
+      [UI/UX principles](https://github.com/lifekit-hq/lifekit-common/blob/main/docs/design/guardrails.md);
+      its checks and consumer lint hold their rules. *check* (lifekit-common)
+- [ ] **U3** `PRODUCT.md` and `DESIGN.md` sit at the root as the design context for impeccable.
+      They are the only root Markdown beyond F1's list, and only where `ui: true`. *check*
 
 ## 10. Shared tooling
 
@@ -147,11 +155,14 @@ short set of principles over the shared lifekit-common base.
   `merge-class.yml`), branch names from `gh issue develop`, `CLAUDE.md` as the main harness
   file, the required pre-commit hook, `SECURITY.md` in each repository (the organization
   default in this repository covers it) and the coverage floor.
-- Each amendment that changes a rule raises the version: a new major tag (`v3`) on the shared
+- Version 3 adds section 9 (U1 to U3) and the `ui` input of `standard.yml`. A repository without a
+  user interface meets version 3 unchanged; a user-interface repository meets it once it passes `ui: true`
+  and keeps `PRODUCT.md` and `DESIGN.md` at its root.
+- Each amendment that changes a rule raises the version: a new major tag (`v4`) on the shared
   workflows, with `standard.yml`'s `standard-ref` default bumped to it in the same change.
   Dependabot proposes the new tag in every repository, and that pull request fails until the
   repository meets the new items, so an amendment re-audits every repository by itself. A fix
-  that changes no rule moves the major tag (`v2`) to the fixed commit; callers pin the major.
+  that changes no rule moves the major tag (`v3`) to the fixed commit; callers pin the major.
 - Waivers are inputs to `standard.yml` in the repository's own CI, each with its reason; the
   check prints them on every run.
 - Frozen repositories are exempt until they are unfrozen; adoption is then their first change.

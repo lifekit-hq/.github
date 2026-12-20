@@ -7,6 +7,7 @@
 #   ALINT           alint binary (default: alint on PATH)
 #   WAIVERS         one "ITEM: reason" per line; every waiver prints on every run
 #   K3_EXCEPTIONS   one "path=lines" per line; a listed file passes while it stays at or under its lines
+#   UI              true for a repository with a user interface: U3 holds and F1 allows PRODUCT.md and DESIGN.md
 #   REPO            owner/name, for messages only
 #
 # File-shaped items run in alint (standard/alint.yml). The items that need "some workflow
@@ -20,7 +21,7 @@ alint=${ALINT:-alint}
 cd "$root"
 
 # C1 runs as its own job in standard.yml, so it is a valid waiver here too.
-known_items=" F1 F2 F3 F4 F5 P3 C1 C2 G3 G4 G6 K3 S2 T1 "
+known_items=" F1 F2 F3 F4 F5 P3 C1 C2 G3 G4 G6 K3 S2 T1 U3 "
 
 violations=$(mktemp)
 trap 'rm -f "$violations"' EXIT
@@ -77,6 +78,21 @@ if [[ -n "$(tr -d '[:space:]' <<<"${K3_EXCEPTIONS:-}")" ]]; then
   mv "$filtered" "$violations"
 fi
 
+# --- U3: a user-interface repository keeps the impeccable design context at its root. F1 lists
+# only README, AGENTS, CLAUDE, VISION, CONTEXT and CHANGELOG, so these two root files are the
+# allowance, granted to UI repositories alone. ---
+if [[ "${UI:-false}" == true ]]; then
+  filtered=$(mktemp)
+  while IFS=$'\t' read -r id path msg; do
+    if [[ "${id%%-*}" == F1 && ( "$path" == PRODUCT.md || "$path" == DESIGN.md ) ]]; then continue; fi
+    printf '%s\t%s\t%s\n' "$id" "$path" "$msg" >>"$filtered"
+  done <"$violations"
+  mv "$filtered" "$violations"
+  for f in PRODUCT.md DESIGN.md; do
+    [[ -f $f ]] || add U3 "$f" "U3: a user-interface repository keeps $f at its root as the design context (impeccable)"
+  done
+fi
+
 # --- workflow-wide items ---
 wf=.github/workflows
 shared='lifekit-hq/\.github/\.github/workflows'
@@ -93,7 +109,7 @@ calls() { # calls <workflow-file-name>: every caller line for one shared workflo
 # C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
 for name in release-please.yml weekly-release.yml; do
   if ! calls "$name" | grep -qE "@$tag([[:space:]]|\$)"; then
-    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v2); a repository that ships no release waives C2 with a reason"
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v3); a repository that ships no release waives C2 with a reason"
   fi
 done
 
@@ -103,13 +119,13 @@ if ((${#workflows[@]})); then
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
     if ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v2 (not an exact tag or a branch)"
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v3 (not an exact tag or a branch)"
     fi
   done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
-    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v2)"
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v3)"
   fi
 done
 
@@ -167,7 +183,7 @@ for file in "${workflows[@]}"; do
 done
 if $deploys; then
   if ! calls smoke.yml | grep -qE "@$tag([[:space:]]|\$)"; then
-    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v2)"
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v3)"
   fi
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"

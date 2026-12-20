@@ -3,7 +3,7 @@ name: Standard (reusable)
 # The machine-held items of REPO-STANDARD.md, run on every pull request of every kept
 # repository: F1-F5 files, P3 settings, C1 pull request title, C2 release workflows, G3 shared
 # calls by version tag, G4 frozen installs and Dependabot cooldown, G6 concurrency, K3 file
-# size, S2 smoke job and T1 copies of shared tooling.
+# size, S2 smoke job, T1 copies of shared tooling and U3 design context of user-interface repositories.
 #
 # Callers pin this workflow to the standard's version tag; Dependabot proposes the next tag,
 # and that pull request fails until the repository meets the new items.
@@ -18,8 +18,9 @@ name: Standard (reusable)
 #     permissions:
 #       contents: read
 #       pull-requests: read
-#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v2
+#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v3
 #     with:
+#       ui: true   # a repository with a user interface (section 9)
 #       waivers: |
 #         F4: VISION.md lands with the adoption change
 
@@ -36,11 +37,16 @@ on:
         required: false
         type: string
         default: ""
+      ui:
+        description: "True for a repository with a user interface: section 9 holds, U3 requires PRODUCT.md and DESIGN.md at the root, and F1 allows only those two beyond its list."
+        required: false
+        type: boolean
+        default: false
       standard-ref:
         description: "The tag whose rules to run. Callers leave it unset: the default is this workflow's own major, bumped in the same change that cuts a new major. It exists so the self-test can run the commit under test."
         required: false
         type: string
-        default: "v2"
+        default: "v3"
       runner:
         description: "JSON runs-on value, e.g. \"ubuntu-latest\" or [\"self-hosted\", \"linux\"]"
         required: false
@@ -75,6 +81,7 @@ jobs:
         env:
           WAIVERS: ${{ inputs.waivers }}
           K3_EXCEPTIONS: ${{ inputs.k3-exceptions }}
+          UI: ${{ inputs.ui }}
           REPO: ${{ github.repository }}
         run: .standard/standard/check.sh "$GITHUB_WORKSPACE"
 
