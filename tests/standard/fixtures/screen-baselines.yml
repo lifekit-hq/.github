@@ -1,0 +1,77 @@
+name: Render screen baselines
+on:
+  workflow_call:
+    inputs:
+      command:
+        description: >-
+          The app's Playwright command in update mode, run from `working-directory`
+          (for example `npx playwright test -g "screen baseline" --update-snapshots=changed`)
+        type: string
+        required: true
+      baselines:
+        description: >-
+          The directory that holds the app's baseline images, relative to the repository root; every
+          `*-linux.png` under it is committed
+        type: string
+        required: true
+      working-directory:
+        description: Where the app's package.json and Playwright config live
+        type: string
+        default: .
+      runs-on:
+        description: >-
+          The runner to render on: one label (`ubuntu-24.04`) or a JSON array of labels
+          (`["self-hosted","linux","arm64"]`), for a private repository on a self-hosted runner. Baselines
+          are `*-linux.png`, so the runner has to be the one every later comparison runs on. The default
+          is a pinned image, not `ubuntu-latest`: a new image changes the fonts the screens render with
+          and the apt packages `playwright install --with-deps` asks for. This default is the one place
+          to change when the ecosystem moves to a newer image on purpose.
+        type: string
+        default: ubuntu-24.04
+      node-version:
+        type: string
+        default: '22'
+      install-command:
+        type: string
+        default: npm ci
+      build-command:
+        description: Builds what the Playwright command serves (blank when it needs no build)
+        type: string
+        default: ''
+      playwright-install:
+        type: string
+        default: npx playwright install --with-deps chromium
+      ci-workflow:
+        description: >-
+          The workflow file to start on the branch after the commit (it needs a `workflow_dispatch`
+          trigger), since a push made with the workflow token does not start the pull request run.
+          Blank to start nothing, for an app that passes `secrets.token`.
+        type: string
+        default: ci.yml
+      commit-message:
+        type: string
+        default: 'test: update screen baselines'
+      lifekit-common-ref:
+        description: >-
+          The lifekit-common tag (or branch) to take the report action from; use the tag this workflow
+          is called at
+        type: string
+        default: main
+    secrets:
+      token:
+        description: >-
+          A token whose push starts the pull request's own CI run (a personal access token or a GitHub
+          App token). Optional: without it the workflow token pushes and `ci-workflow` is dispatched.
+        required: false
+
+permissions:
+  contents: write
+  actions: write
+  pull-requests: write
+  packages: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4

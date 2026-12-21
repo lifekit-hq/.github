@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-test for standard/check.sh against fixtures taken from real repositories.
 #
-#   ALINT=<alint binary> tests/standard/run.sh
+#   ALINT=<alint binary> YQ=<mikefarah yq binary> tests/standard/run.sh
 #
 # fixtures/pass is built from lifekit-common's release callers, lifekit-stack's CI callers and
 # secret scan, and finance-sentry's Dependabot file, deploy workflow header, AGENTS.md headings
@@ -87,6 +87,13 @@ s=open('.github/workflows/ci.yml').read()
 a=s.index('concurrency:'); b=s.index('jobs:')
 open('.github/workflows/ci.yml','w').write(s[:a]+s[b:])
 P"
+# G6 reads the trigger names alone. lifekit-common's reusable screen-baselines.yml is only
+# workflow_call, and its input descriptions say "push" and "pull request".
+mutate G6-push-in-an-input-description-passes "" 'cp "$here/fixtures/screen-baselines.yml" .github/workflows/'
+mutate G6-scalar-trigger G6 'printf "on: push\njobs: {}\n" > .github/workflows/extra.yml'
+mutate G6-list-trigger G6 'printf "on: [workflow_dispatch, pull_request_target]\njobs: {}\n" > .github/workflows/extra.yml'
+mutate G6-flow-map-trigger G6 'printf "\"on\": {pull_request: {}}\njobs: {}\n" > .github/workflows/extra.yml'
+mutate G6-unreadable-workflow G6 'printf "on: [push\n" > .github/workflows/extra.yml'
 mutate K3-1001-line-file K3 'for i in $(seq 1 1001); do echo "const a$i = $i;"; done > big.ts'
 mutate S2-deploy-without-smoke S2 "python3 - <<'P'
 s=open('.github/workflows/deploy.yml').read()

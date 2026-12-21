@@ -77,6 +77,11 @@ jobs:
           path=$(.standard/standard/install-alint.sh)
           echo "ALINT=$(tail -1 <<<"$path")" >> "$GITHUB_ENV"
 
+      - name: Fetch yq
+        run: |
+          path=$(.standard/standard/install-yq.sh)
+          echo "YQ=$(tail -1 <<<"$path")" >> "$GITHUB_ENV"
+
       - name: Check the standard
         env:
           WAIVERS: ${{ inputs.waivers }}

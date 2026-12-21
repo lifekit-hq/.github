@@ -60,4 +60,7 @@ jobs:
           path=$(standard/install-alint.sh)
           ALINT=$(tail -1 <<<"$path")
           export ALINT
+          path=$(standard/install-yq.sh)
+          YQ=$(tail -1 <<<"$path")
+          export YQ
           tests/standard/run.sh
