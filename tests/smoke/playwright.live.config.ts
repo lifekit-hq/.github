@@ -1,9 +1,8 @@
 import {defineConfig, devices} from '@playwright/test';
 
-// The caller config smoke-self-test.yml hands to the shared smoke.yml, shaped like a real
-// caller's live config: one retry in CI with a trace on it. The failure screenshot shows the
-// password field masked, so it is the one result that holds no typed secret and must still be
-// uploaded.
+// The caller config tests/smoke/run.sh hands to smoke.yml's steps, shaped like a real caller's
+// live config: one retry in CI with a trace on it. The failure screenshot shows the password field
+// masked, so it is the one result that holds no typed secret and must still be uploaded.
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: !!process.env['CI'],
