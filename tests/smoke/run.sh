@@ -7,9 +7,10 @@
 # It runs the workflow's "Run the journeys" and "Drop results that hold a smoke secret" steps as a
 # runner does (bash -e -o pipefail, RUNNER_TEMP, a run id), with stand-in credentials and the
 # journey in tests/smoke/e2e, which types them and is then refused. It starts from what a failed
-# smoke of smoke.yml v3 or v4 left on its runner: root-owned results that hold the password. The
-# upload step's condition is GitHub's to evaluate and is not run here. Needs docker, whose
-# containers run as root (as on GitHub-hosted and self-hosted runners), python3 and openssl.
+# smoke left on its runner while smoke.yml ran the browser as root: root-owned results that hold
+# the password. The upload step's condition is GitHub's to evaluate and is not run here. Needs
+# docker, whose containers run as root (as on GitHub-hosted and self-hosted runners), python3 and
+# openssl.
 # shellcheck disable=SC2016  # GitHub expressions are matched as written, never expanded
 set -euo pipefail
 
@@ -74,8 +75,8 @@ for root, _, files in os.walk(sys.argv[1]):
 PY
 }
 
-# Where v3 and v4 kept results, as a failed finance-sentry smoke left them: a runner-owned folder
-# holding a test folder the root browser wrote.
+# Where smoke.yml kept results while it ran the browser as root, as a failed caller's smoke left
+# them: a runner-owned folder holding a test folder the root browser wrote.
 leftover=smoke-Live-smoke-deployed-stack-chromium-retry1
 stale="$RUNNER_TEMP/live-smoke-results/$leftover"
 mkdir "$RUNNER_TEMP/live-smoke-results"
