@@ -88,7 +88,8 @@ jobs:
           WAIVERS: ${{ inputs.waivers }}
           K3_EXCEPTIONS: ${{ inputs.k3-exceptions }}
           UI: ${{ inputs.ui }}
-          PUBLIC: ${{ github.event.repository.private == false }}
+          # visibility, not private == false: an event without a repository would read as public.
+          PUBLIC: ${{ github.event.repository.visibility == 'public' }}
           REPO: ${{ github.repository }}
         run: .standard/standard/check.sh "$GITHUB_WORKSPACE"
 
