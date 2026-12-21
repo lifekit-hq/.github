@@ -21,19 +21,22 @@ cache="$HOME/.cache/yq/$version"
 binary="$cache/yq"
 mkdir -p "$cache"
 if ! echo "$sha  $binary" | sha256sum -c --status 2>/dev/null; then
+  # Runs that share a home folder share this cache, so each downloads to a file of its own beside
+  # the binary: two first runs never write one file, and the rename stays within one file system.
+  download=$(mktemp "$binary.XXXXXX")
+  trap 'rm -f "$download"' EXIT
   if ! curl -sSfL --retry 5 --retry-delay 2 --retry-all-errors \
       "https://github.com/mikefarah/yq/releases/download/v$version/yq_linux_$arch" \
-      -o "$binary.tmp"; then
+      -o "$download"; then
     echo "::error::yq download failed (infra) - NOT a standard finding; retry the job" >&2
     exit 1
   fi
-  if ! echo "$sha  $binary.tmp" | sha256sum -c --status; then
+  if ! echo "$sha  $download" | sha256sum -c --status; then
     echo "::error::yq checksum mismatch (infra) - NOT a standard finding" >&2
-    rm -f "$binary.tmp"
     exit 1
   fi
-  chmod +x "$binary.tmp"
-  mv "$binary.tmp" "$binary"
+  chmod 755 "$download"
+  mv "$download" "$binary"
 fi
 "$binary" --version >&2
 echo "$binary"
