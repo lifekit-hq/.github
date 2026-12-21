@@ -174,4 +174,4 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 | Repository | Tier | Version | Waivers |
 | --- | --- | --- | --- |
-| (filled in by each adoption) | | | |
+| lifekit-stack | Kept | 2 | F4: VISION.md lands with the backlog and milestones, planned separately |
