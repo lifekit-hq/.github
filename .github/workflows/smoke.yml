@@ -71,10 +71,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Runs in the Playwright image on the host network so it resolves a tailnet name; the
-      # sources are copied out of the read-only mount so npm never writes into the workspace.
-      # The container holds no lockfile for @playwright/test, so it installs the one pinned
-      # version: this is the single install in the standard that is not frozen by a lockfile.
+      # The browser runs in its own docker network so a network the runner creates or removes
+      # for another job (a docker network or veth on the host) cannot reach it: in the host
+      # namespace Chromium aborts a handshake with ERR_NETWORK_CHANGED on any such change. A
+      # forward proxy on the host network resolves and reaches the tailnet name for it, and a
+      # wrapper config points the caller's config at that proxy. Sources are copied out of the
+      # read-only mount so npm never writes into the workspace. The browser container holds no
+      # lockfile for @playwright/test, so it installs the one pinned version: this is the single
+      # install in the standard that is not frozen by a lockfile.
       - name: Run the journeys
         env:
           E2E_LIVE_LOGTO_EMAIL: ${{ secrets.smoke-email }}
@@ -90,18 +94,51 @@ jobs:
           # reformatted echo (a trace line, a URL) cannot leak them.
           echo "::add-mask::$E2E_LIVE_LOGTO_EMAIL"
           echo "::add-mask::$E2E_LIVE_LOGTO_PASSWORD"
+          image="mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble"
+          name="smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           # CI=true enables the config's single retry with a trace on that retry; the trace
           # lands in a host directory so it outlives the --rm container.
           results="$RUNNER_TEMP/live-smoke-results"
           rm -rf "$results" && mkdir -p "$results"
-          docker run --rm --network host -e CI=true -e E2E_LIVE_LOGTO_EMAIL -e E2E_LIVE_LOGTO_PASSWORD \
-            -e E2E_LIVE_BASE_URL="$BASE_URL" \
+          cleanup() {
+            docker rm -f "$name-proxy" >/dev/null 2>&1 || true
+            docker network rm "$name" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker network create "$name" >/dev/null
+          gateway="$(docker network inspect "$name" --format '{{(index .IPAM.Config 0).Gateway}}')"
+          # The proxy listens only on the network's gateway address, so only the browser
+          # container can use it, and it carries no secret: the browser container holds them.
+          docker run -d --rm --name "$name-proxy" --network host -e GATEWAY="$gateway" \
+            "$image" node -e '
+              const net = require("net"), http = require("http");
+              const pipe = (a, b) => { a.on("error", () => b.destroy()); b.on("error", () => a.destroy()); a.pipe(b); b.pipe(a); };
+              const srv = http.createServer((req, res) => {
+                const u = new URL(req.url);
+                const up = http.request({ host: u.hostname, port: u.port || 80, path: u.pathname + u.search, method: req.method, headers: req.headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+                up.on("error", () => res.destroy());
+                req.pipe(up);
+              });
+              srv.on("connect", (req, sock, head) => {
+                const [h, p] = req.url.split(":");
+                const up = net.connect(+p || 443, h, () => { sock.write("HTTP/1.1 200 Connection Established\r\n\r\n"); up.write(head); pipe(sock, up); });
+                up.on("error", () => sock.destroy());
+              });
+              srv.listen(3128, process.env.GATEWAY);
+            ' >/dev/null
+          for _ in $(seq 1 30); do
+            (exec 3<>"/dev/tcp/$gateway/3128") 2>/dev/null && break
+            sleep 1
+          done
+          docker run --rm --network "$name" -e CI=true -e E2E_LIVE_LOGTO_EMAIL -e E2E_LIVE_LOGTO_PASSWORD \
+            -e E2E_LIVE_BASE_URL="$BASE_URL" -e PROXY_SERVER="http://$gateway:3128" \
             -e E2E_DIR -e CONFIG -e PLAYWRIGHT_VERSION \
             -v "$PWD/$DIRECTORY:/repo:ro" -v "$results:/work/test-results" -w /work \
-            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble" \
+            "$image" \
             bash -c 'cp -r "/repo/$E2E_DIR" "/repo/$CONFIG" . \
               && npm i --no-save --no-audit --no-fund "@playwright/test@$PLAYWRIGHT_VERSION" \
-              && npx playwright test --config "$CONFIG"'
+              && printf "import base from \"./%s\";\nexport default { ...base, use: { ...base.use, proxy: { server: process.env.PROXY_SERVER } } };\n" "${CONFIG%.ts}" > smoke.proxy.config.ts \
+              && npx playwright test --config smoke.proxy.config.ts'
 
       - name: Keep the traces
         if: failure()
