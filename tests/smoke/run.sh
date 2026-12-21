@@ -69,7 +69,8 @@ for root, _, files in os.walk(sys.argv[1]):
     for f in files:
         path = os.path.join(root, f)
         with open(path, "rb") as h:
-            print(*holding(os.path.relpath(path, sys.argv[1]), h.read()), sep="\n")
+            for name in holding(os.path.relpath(path, sys.argv[1]), h.read()):
+                print(name)
 PY
 }
 
