@@ -21,6 +21,7 @@ ALINT="$(standard/install-alint.sh | tail -1)" YQ="$(standard/install-yq.sh | ta
 - Shared workflows: `.github/workflows/` (`standard`, `health`, `secrets-scan`, `release-please`, `weekly-release`, `smoke`, `python-ci`).
 - Starting points for a repository: [templates/AGENTS.md](templates/AGENTS.md), [templates/VISION.md](templates/VISION.md) and [templates/README.md](templates/README.md).
 - Fixtures for the self-test: `tests/standard/fixtures/`, each taken from a real repository.
+- The smoke self-test: `.github/workflows/smoke-self-test.yml` calls `smoke.yml` with the failing journey in `tests/smoke/` and checks what it uploads. It runs in CI when either changes.
 
 ## Held paths
 
