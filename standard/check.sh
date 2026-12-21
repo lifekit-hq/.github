@@ -9,7 +9,8 @@
 #   WAIVERS         one "ITEM: reason" per line; every waiver prints on every run
 #   K3_EXCEPTIONS   one "path=lines" per line; a listed file passes while it stays at or under its lines
 #   UI              true for a repository with a user interface: U3 holds and F1 allows PRODUCT.md and DESIGN.md
-#   PUBLIC          true for a public repository: G3 also requires the health.yml call
+#   PUBLIC          true for a public repository: G3 also requires the health.yml call, and G4 leaves
+#                   Dependabot's presence and frozen installs to Scorecard (a private one keeps them)
 #   REPO            owner/name, for messages only
 #
 # File-shaped items run in alint (standard/alint.yml). The items that need "some workflow
@@ -130,19 +131,49 @@ if [[ "${PUBLIC:-false}" == true ]]; then
   fi
 fi
 
-# G4: a version Dependabot proposes is at least 7 days old. Whether Dependabot watches the
-# repository at all, and whether dependencies are pinned, is Scorecard's to judge (A9).
+# G4: a version Dependabot proposes is at least 7 days old. In a public repository Scorecard
+# judges whether Dependabot watches it and whether dependencies are pinned (A9); a private
+# repository never runs Scorecard, so version 3's two checks stay for it: Dependabot watches every
+# ecosystem, GitHub Actions included, and installs are frozen to the lockfile. A global or
+# --no-save install is a throwaway tool install, not the project's dependencies.
+private=true
+[[ "${PUBLIC:-false}" == true ]] && private=false
 dependabot=
 for f in .github/dependabot.yml .github/dependabot.yaml; do [[ -f $f ]] && dependabot=$f; done
-if [[ -n "$dependabot" ]]; then
+if [[ -z "$dependabot" ]]; then
+  if $private; then add G4 ".github/dependabot.yml" "G4: Dependabot config is missing"; fi
+else
   ecosystems=$(grep -cE '^[[:space:]]*-?[[:space:]]*package-ecosystem:' "$dependabot" || true)
   cooldowns=$(grep -cE '^[[:space:]]+cooldown:' "$dependabot" || true)
-  if (( cooldowns < ecosystems )); then
+  if $private && (( ecosystems == 0 )); then
+    add G4 "$dependabot" "G4: Dependabot watches no ecosystem"
+  elif (( cooldowns < ecosystems )); then
     add G4 "$dependabot" "G4: $ecosystems ecosystems but $cooldowns cooldown blocks; each needs cooldown: default-days: 7"
+  fi
+  if $private && ! grep -qE 'package-ecosystem:[[:space:]]*"?github-actions' "$dependabot"; then
+    add G4 "$dependabot" "G4: Dependabot does not watch github-actions"
   fi
   while IFS= read -r days; do
     if (( days < 7 )); then add G4 "$dependabot" "G4: cooldown default-days is $days; it is at least 7"; fi
   done < <(grep -oE 'default-days:[[:space:]]*[0-9]+' "$dependabot" | grep -oE '[0-9]+' || true)
+fi
+if $private; then
+  install_files=("${workflows[@]}")
+  while IFS= read -r f; do install_files+=("$f"); done < <(git ls-files '*Dockerfile*' '**/Dockerfile*' 2>/dev/null | sort -u)
+  if ((${#install_files[@]})); then
+    frozen_patterns=(
+      '\bnpm (install|i)\b(?!.*\s(-g|--global|--no-save)\b)'
+      '\bdotnet restore\b(?!.*--locked-mode)'
+      '\buv sync\b(?!.*--(locked|frozen))'
+      '\byarn install\b(?!.*--(frozen-lockfile|immutable))'
+      '\bpnpm install\b(?!.*--frozen-lockfile)'
+    )
+    for p in "${frozen_patterns[@]}"; do
+      while IFS=: read -r file line _; do
+        add G4 "$file" "G4:$line: install is not frozen to the lockfile (npm ci, dotnet restore --locked-mode, uv sync --locked, pnpm install --frozen-lockfile)"
+      done < <(grep -HnP -- "$p" "${install_files[@]}" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)
+    done
+  fi
 fi
 
 # G6: a workflow triggered by push or pull_request carries the concurrency block.

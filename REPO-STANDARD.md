@@ -38,7 +38,7 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
 | A6 | [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 2.0.0; [CalVer](https://calver.org) for apps | SemVer, cut by release-please. An app may use CalVer `YYYY.MM.MICRO`; release-please cannot cut it, so that app waives C2 with its release tool named. | review |
 | A7 | [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 1.1.0 | release-please's `CHANGELOG.md` stands in for it. | check (C2) |
 | A8 | [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) via [release-please](https://github.com/googleapis/release-please) | Through the shared workflows in C2. | check (C2) |
-| A9 | [OpenSSF Scorecard](https://github.com/ossf/scorecard) | Aggregate score at or above 6.0 (`health.yml`'s `scorecard-threshold`), published to the Scorecard API. It also holds what version 3 wrote out: Dependabot present, dependencies pinned, advisories; and what it adds: branch protection as it sees it, token permissions, dangerous workflows. | health |
+| A9 | [OpenSSF Scorecard](https://github.com/ossf/scorecard) | Aggregate score at or above 6.0 (`health.yml`'s `scorecard-threshold`), published to the Scorecard API. In a public repository it also holds what version 3 wrote out: Dependabot present, dependencies pinned, advisories; and what it adds: branch protection as it sees it, token permissions, dangerous workflows. | health |
 
 ## 2. Files
 
@@ -96,7 +96,8 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       repositories, `health.yml` on `main` and weekly. *check*
 - [ ] **G4** Installs are frozen to the lockfile. Dependabot waits 7 days before proposing a
       version (security updates skip the wait). Dependency install scripts run only for packages on
-      an allowlist. *check* (cooldown; the allowlist stays in review)
+      an allowlist. *check* (cooldown, and in a private repository Dependabot's presence and frozen
+      installs, which Scorecard never reads there; the allowlist stays in review)
 - [ ] **G5** A licence allowlist runs on every pull request; an ignored advisory carries a reason
       and a revisit condition. *review*
 - [ ] **G6** Every workflow that runs on `push` or `pull_request` carries the concurrency block;
@@ -160,7 +161,7 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 ## Adoption
 
 - Version 4 moves to section 1 what version 3 wrote out: D1 (README) to A2, C1 (commit format)
-  to A5, R2's description to A1, and G4's Dependabot and pin checks and G5's advisories to A9.
+  to A5, R2's description to A1, and, in public repositories, G4's Dependabot and pin checks and G5's advisories to A9.
   Item ids do not change, so D1 and C1 are retired, not reused. It adds `health.yml`.
 - A repository meets version 4 once its README follows A2, its community profile is at 100%, its
   Scorecard score meets the threshold and it calls `health.yml`.

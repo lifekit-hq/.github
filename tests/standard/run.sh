@@ -92,9 +92,17 @@ open('.github/workflows/ci.yml','w').write(s[:a]+s[b:])
 P"
 mutate G4-no-cooldown G4 "sed -i '/cooldown:/,+1d' .github/dependabot.yml"
 mutate G4-short-cooldown G4 "sed -i '0,/default-days: 7/s//default-days: 3/' .github/dependabot.yml"
-# Version 4 leaves Dependabot's presence and frozen installs to Scorecard (A9).
-mutate G4-no-dependabot-passes "" 'rm .github/dependabot.yml'
-mutate G4-unfrozen-install-passes "" "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml"
+# G4's Dependabot presence and frozen installs: version 4 leaves them to Scorecard in a public
+# repository (A9), and keeps them for a private one, which never runs Scorecard.
+mutate G4-public-no-dependabot-passes "" 'rm .github/dependabot.yml' PUBLIC=true
+mutate G4-public-unfrozen-install-passes "" "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml" PUBLIC=true
+mutate G4-private-no-dependabot G4 'rm .github/dependabot.yml' PUBLIC=false
+mutate G4-private-no-github-actions-ecosystem G4 "sed -i 's/package-ecosystem: github-actions/package-ecosystem: npm/' .github/dependabot.yml" PUBLIC=false
+mutate G4-unfrozen-npm G4 "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml"
+mutate G4-unfrozen-dockerfile-restore G4 "mkdir docker; printf 'FROM sdk\nRUN dotnet restore App.sln\n' > docker/Dockerfile; git init -q; git add -A"
+mutate G4-flag-order-throwaway-install-passes "" "echo '      - run: npm install --no-audit --no-save x' >> .github/workflows/ci.yml"
+mutate G4-throwaway-npm-install-passes "" "echo '      - run: npm i --no-save --no-audit @playwright/test@1.62.1' >> .github/workflows/ci.yml"
+mutate G4-unlocked-dotnet-restore G4 "sed -i 's/ --locked-mode//' .github/workflows/ci.yml"
 mutate G3-exact-tag-pin G3 "sed -i 's#standard.yml@v2#standard.yml@v2.0.0#' .github/workflows/ci.yml"
 mutate P3-held-once-vision-is "" "rm VISION.md .infinitary/settings.json; sed -i 's/ See \\[VISION.md\\](VISION.md)\\.//' AGENTS.md" WAIVERS="F4: adopting step by step"
 mutate G6-no-concurrency G6 "python3 - <<'P'
