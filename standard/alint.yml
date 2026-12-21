@@ -14,6 +14,23 @@ ignore:
   - .git
 
 rules:
+  # Standard Readme's required sections, in its order, with License last. Its table of contents,
+  # required only over 100 lines, stays in review: alint cannot make a rule depend on length.
+  - id: A2
+    kind: markdown_required_headings
+    paths: README.md
+    headings:
+      - "*"
+      - "## Install"
+      - "*"
+      - "## Usage"
+      - "*"
+      - "## Contributing"
+      - "*"
+      - "## License"
+    level: error
+    message: "A2: README.md follows Standard Readme: Install, Usage, Contributing and License, in order, License last (see templates/README.md)"
+
   - id: F1-root
     kind: file_absent
     paths: ["*.md", "!README.md", "!AGENTS.md", "!CLAUDE.md", "!VISION.md", "!CONTEXT.md", "!CHANGELOG.md"]

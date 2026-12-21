@@ -12,6 +12,17 @@ Thanks for your interest. These defaults apply to every public repository in the
 - **No secrets, ever.** Configuration is templated; values are supplied at deploy time.
   A PR containing a credential, token, or personal data will be closed.
 
+## Standards
+
+- Commit subjects and pull request titles follow
+  [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) 1.0.0. The title is the
+  squash subject and carries the highest-ranked type in the change: `feat` > `fix` >
+  `perf`/`refactor` > `docs` > `chore`/`test`.
+- A README follows [Standard Readme](https://github.com/RichardLitt/standard-readme/blob/main/spec.md);
+  [templates/README.md](templates/README.md) is the filled-in layout.
+
+The rest of what a repository meets is in [REPO-STANDARD.md](REPO-STANDARD.md).
+
 ## Issues
 
 - Search existing issues first.

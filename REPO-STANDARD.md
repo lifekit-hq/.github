@@ -1,8 +1,9 @@
 # Repository gold standard
 
-Version 3. What every kept repository in lifekit-hq and dsdevq has. It replaces version 2, which had
-31 items and left section 9 reserved; this version has 34 items and holds 18 by check: 15 in
-`standard.yml`, K4 in each repository's own architecture test, and U1 and U2 in lifekit-common's checks.
+Version 4. What every kept repository in lifekit-hq and dsdevq has. Version 4 rests on public
+standards: section 1 names each one, what we pick among its options and how it is held, and never
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 3, which wrote
+every rule in its own words.
 
 This file is one layer of several. Rules that hold for all work live above it and are not
 restated here: the agent platform's own rules (changes land through a reviewed pull request
@@ -13,18 +14,38 @@ twice gets a check instead of more words.
 
 Each item says how it is held:
 
-- **check**: the shared `standard.yml` workflow fails the pull request. File-shaped items
-  run in [alint](https://github.com/zeropier/alint) with `standard/alint.yml`; the
-  workflow-wide ones, the waivers and the file-size exceptions run in `standard/check.sh`; the
-  pull request title runs in `amannn/action-semantic-pull-request`.
+- **check**: the shared `standard.yml` fails the pull request. File-shaped items run in
+  [alint](https://github.com/zeropier/alint) with `standard/alint.yml`; the workflow-wide ones,
+  the waivers and the file-size exceptions run in `standard/check.sh`; the pull request title runs
+  in `amannn/action-semantic-pull-request`.
+- **health**: the shared `health.yml` fails its run on `main` and its weekly run: the community
+  profile and the OpenSSF Scorecard score. Both read the repository as GitHub sees it, so they run
+  after merge, not on a pull request. Public repositories only.
 - **setting**: a repository setting, recorded in the register below.
 - **review**: judged in review. Kept to a few.
 
-## 1. Files
+## 1. Adopted standards
+
+We follow these as published. Where a standard leaves a choice, our pick is in the third column.
+
+| Id | Standard | Our pick | Held |
+| --- | --- | --- | --- |
+| A1 | [GitHub Community Standards](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories) | Every item on the repository's Community Standards page is ticked (health percentage 100, security policy present). The files come from the account's `.github` repository; a repository keeps its own copy only to differ. | health |
+| A2 | [Standard Readme](https://github.com/RichardLitt/standard-readme/blob/main/spec.md) 1.3.0 | [`templates/README.md`](templates/README.md) is the filled-in layout. One extra section, Status, gives each capability its tier: production, experimental or paper. | check (sections) |
+| A3 | [choosealicense.com](https://choosealicense.com) and [SPDX](https://spdx.org/licenses/) identifiers | MIT, in `LICENSE` at the root, where GitHub detects its SPDX id. | health (A1) |
+| A4 | [Contributor Covenant](https://www.contributor-covenant.org/version/3/0/code_of_conduct/) 3.0 | The account default, unchanged apart from its contact. | health (A1) |
+| A5 | [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) 1.0.0 | The pull request title is the squash subject and carries the highest-ranked type in it: `feat` > `fix` > `perf`/`refactor` > `docs` > `chore`/`test`. | check (title); review (rank) |
+| A6 | [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 2.0.0; [CalVer](https://calver.org) for apps | SemVer, cut by release-please. An app may use CalVer `YYYY.MM.MICRO`; release-please cannot cut it, so that app waives C2 with its release tool named. | review |
+| A7 | [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 1.1.0 | release-please's `CHANGELOG.md` stands in for it. | check (C2) |
+| A8 | [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) via [release-please](https://github.com/googleapis/release-please) | Through the shared workflows in C2. | check (C2) |
+| A9 | [OpenSSF Scorecard](https://github.com/ossf/scorecard) | Aggregate score at or above 6.0 (`health.yml`'s `scorecard-threshold`), published to the Scorecard API. It also holds what version 3 wrote out: Dependabot present, dependencies pinned, advisories; and what it adds: branch protection as it sees it, token permissions, dangerous workflows. | health |
+
+## 2. Files
 
 - [ ] **F1** Markdown at the root is only `README.md`, `AGENTS.md`, `CLAUDE.md`, `VISION.md`,
-      `CONTEXT.md`, plus `CHANGELOG.md` where releases are cut. `LICENSE` where public; tool
-      dotfiles are fine. Durable docs live in `docs/`, specs in `specs/`. *check*
+      `CONTEXT.md`, plus `CHANGELOG.md` where releases are cut; tool dotfiles are fine. Community
+      files a repository keeps for itself sit in `.github/`. Durable docs live in `docs/`, specs in
+      `specs/`. *check*
 - [ ] **F2** `CLAUDE.md` is the single line `@AGENTS.md`, for sessions opened by hand. *check*
 - [ ] **F3** `AGENTS.md` is under 200 lines, with these sections in this order: What this is
       (two lines and a link to `VISION.md`), Commands (setup, check, run, deploy), Where truth
@@ -38,60 +59,53 @@ Each item says how it is held:
 - [ ] **F6** A procedure agents repeat (a release step, screen baselines, a new module) is a skill
       in `.agents/skills/<name>/SKILL.md`, not prose in `AGENTS.md`. *review*
 
-## 2. Planning
+## 3. Planning
 
 - [ ] **P1** The backlog lives in one place: the agent platform's task record. GitHub issues
       are for reports from outside only; an issue a contributor files is triaged into the task
       record and closed with a link. *review*
 - [ ] **P2** Milestones are project tags in the task record, named for the outcome
-      (`M<n> — <outcome>`), never a date, and each says when it is done. They live with the
-      backlog, not in `VISION.md` and not as GitHub milestones. *review*
+      (`M<n> — <outcome>`), never a date, and each says when it is done. *review*
 - [ ] **P3** `.infinitary/settings.json` carries the repository's scope, taken from what
       `VISION.md` accepts, and its rigor. *check* (present once `VISION.md` is)
 
-## 3. Repository settings
+## 4. Repository settings
 
 - [ ] **R1** Squash merges only; delete the branch on merge. *setting*
-- [ ] **R2** A one-sentence description of what the repository is, and topics. *setting*
-- [ ] **R3** Public repositories: `main` protected with the required checks; GitHub secret
-      scanning, push protection and private vulnerability reporting on. Private repositories on
-      the free plan cannot be protected; the merge review is the gate there. *setting*
+- [ ] **R2** Topics name the repository's domain and stack. *setting*
+- [ ] **R3** Public repositories: `main` protected by a ruleset with the required checks (Scorecard
+      reads rulesets with the default token, not classic protection); secret scanning, push
+      protection and private vulnerability reporting on. Private repositories on the free plan
+      cannot be protected; the merge review is the gate there. *setting*
 
-## 4. Commits and releases
+## 5. Releases
 
-- [ ] **C1** Conventional commits. The pull request title is the squash subject and carries the
-      highest-ranked type in it (`feat` > `fix` > `perf`/`refactor` > `docs` > `chore`/`test`).
-      *check*
 - [ ] **C2** release-please keeps the release pull request and `CHANGELOG.md` through the shared
       `release-please.yml`; the shared `weekly-release.yml` merges it on Mondays; both sign in
       as the release bot app, never `GITHUB_TOKEN`. Publishing hangs off the release event. A
       repository that ships no release says so in a waiver. *check*
 
-## 5. CI
+## 6. CI
 
 - [ ] **G1** One `check` command runs locally exactly what CI runs, and `AGENTS.md` names it.
       *review*
 - [ ] **G2** Every pull request runs lint with zero warnings, a format check, the tests and a
-      build of every shipped artifact. No soft-fail steps. Which tests get written is the
-      platform's built-in test rule, so there is no coverage floor to chase. *review*
+      build of every shipped artifact. No soft-fail steps. *review*
 - [ ] **G3** Shared jobs come from lifekit-hq/.github, pinned to the standard's version tag:
-      `standard.yml` and `secrets-scan.yml` (full history) on every pull request. *check*
-- [ ] **G4** Installs are frozen to the lockfile (`npm ci`, `dotnet restore --locked-mode`,
-      `uv sync --locked` or hashed requirements). A global or `--no-save` install of a tool is not
-      the project's dependencies and is fine. Dependabot watches every ecosystem, GitHub
-      Actions included, with a 7-day cooldown; security updates skip the cooldown. Dependency
-      install scripts run only for packages on an allowlist. *check* (installs and Dependabot
-      for npm, dotnet, uv, yarn and pnpm; the allowlist and pip's hashed requirements stay in
-      review)
-- [ ] **G5** Dependency advisories and a licence allowlist run on every pull request; an ignored
-      advisory carries a reason and a revisit condition. *review*
+      `standard.yml` and `secrets-scan.yml` (full history) on every pull request; in public
+      repositories, `health.yml` on `main` and weekly. *check*
+- [ ] **G4** Installs are frozen to the lockfile. Dependabot waits 7 days before proposing a
+      version (security updates skip the wait). Dependency install scripts run only for packages on
+      an allowlist. *check* (cooldown; the allowlist stays in review)
+- [ ] **G5** A licence allowlist runs on every pull request; an ignored advisory carries a reason
+      and a revisit condition. *review*
 - [ ] **G6** Every workflow that runs on `push` or `pull_request` carries the concurrency block;
       caches use the toolchain's own flag; public pull request jobs run on hosted runners and a
       private caller passes its runner labels as an input. *check* (concurrency)
 - [ ] **G7** Docker builds copy manifests before sources, never rely on cache-mount contents
       across `RUN` steps, and write the build cache from `main` only. *review*
 
-## 6. Code
+## 7. Code
 
 - [ ] **K1** Follow the repository's existing pattern before any outside one. New tools and
       products are TypeScript, Python where the domain fixes it; existing repositories keep
@@ -104,7 +118,7 @@ Each item says how it is held:
       and an architecture test keeps it liftable in one pull request. *check* (the repository's
       architecture test)
 
-## 7. Running services
+## 8. Running services
 
 For repositories that deploy.
 
@@ -117,12 +131,6 @@ For repositories that deploy.
 - [ ] **S3** `docs/runbook.md` is shaped as failure modes: one distinguishing check and one
       action each. *review*
 - [ ] **S4** A repository that runs untrusted code ships `docs/threat-model.md`. *review*
-
-## 8. README
-
-- [ ] **D1** What it is and how to run it come first; every capability claim carries its tier
-      (production, experimental, paper); non-goals are listed; a docs map and the licence close
-      it. No process history and no claim a reader cannot verify. *review*
 
 ## 9. UI and UX
 
@@ -146,25 +154,25 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 | Shared piece | Home |
 | --- | --- |
-| `standard.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml`, `python-ci.yml`, `AGENTS.md` and `VISION.md` templates | lifekit-hq/.github |
+| `standard.yml`, `health.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml`, `python-ci.yml`; `AGENTS.md`, `VISION.md` and `README.md` templates; community files and issue and pull request templates | lifekit-hq/.github |
 | `screen-baselines.yml`, `@lifekit-hq/*` packages, lint and format presets | lifekit-common |
 
 ## Adoption
 
-- Version 2 removes from version 1: the `merge:auto` and `merge:review` labels (and
-  `merge-class.yml`), branch names from `gh issue develop`, `CLAUDE.md` as the main harness
-  file, the required pre-commit hook, `SECURITY.md` in each repository (the organization
-  default in this repository covers it) and the coverage floor.
-- Version 3 adds section 9 (U1 to U3) and the `ui` input of `standard.yml`. A repository without a
-  user interface meets version 3 unchanged; a user-interface repository meets it once it passes `ui: true`
-  and keeps `PRODUCT.md` and `DESIGN.md` at its root.
-- Each amendment that changes a rule raises the version: a new major tag (`v4`) on the shared
-  workflows, with `standard.yml`'s `standard-ref` default bumped to it in the same change.
+- Version 4 moves to section 1 what version 3 wrote out: D1 (README) to A2, C1 (commit format)
+  to A5, R2's description to A1, and G4's Dependabot and pin checks and G5's advisories to A9.
+  Item ids do not change, so D1 and C1 are retired, not reused. It adds `health.yml`.
+- A repository meets version 4 once its README follows A2, its community profile is at 100%, its
+  Scorecard score meets the threshold and it calls `health.yml`.
+- Each amendment that changes a rule raises the version: a new major tag (`v5`) on the shared
+  workflows, with the `standard-ref` defaults of `standard.yml` and `health.yml` bumped to it in the
+  same change.
   Dependabot proposes the new tag in every repository, and that pull request fails until the
-  repository meets the new items, so an amendment re-audits every repository by itself. A fix
-  that changes no rule moves the major tag (`v3`) to the fixed commit; callers pin the major.
-- Waivers are inputs to `standard.yml` in the repository's own CI, each with its reason; the
-  check prints them on every run.
+  repository meets the new items. A fix that changes no rule moves the major tag (`v4`).
+- Waivers are inputs to `standard.yml` and `health.yml` in the repository's own CI, each with
+  its reason; the check prints them on every run.
+- A1 and A9 hold for public repositories. A private one does not call `health.yml`: GitHub keeps no
+  community profile for it, and Scorecard's action needs paid Advanced Security there.
 - Frozen repositories are exempt until they are unfrozen; adoption is then their first change.
 - This repository holds the organization's community-health files at its root, so it waives F1
   for them, and it calls its own workflows from the same commit, so it waives C2, G3 and T1;

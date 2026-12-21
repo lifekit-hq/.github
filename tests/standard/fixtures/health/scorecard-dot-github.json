@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-21T15:21:29+01:00",
+  "repo": {
+    "name": "github.com/lifekit-hq/.github"
+  },
+  "score": 5.8,
+  "checks": [
+    {
+      "name": "Binary-Artifacts",
+      "score": 10,
+      "reason": "no binaries found in the repo"
+    },
+    {
+      "name": "Branch-Protection",
+      "score": 0,
+      "reason": "branch protection not enabled on development/release branches"
+    },
+    {
+      "name": "CI-Tests",
+      "score": 4,
+      "reason": "7 out of 17 merged PRs checked by a CI test -- score normalized to 4"
+    },
+    {
+      "name": "CII-Best-Practices",
+      "score": 0,
+      "reason": "no effort to earn an OpenSSF best practices badge detected"
+    },
+    {
+      "name": "Code-Review",
+      "score": 0,
+      "reason": "Found 0/21 approved changesets -- score normalized to 0"
+    },
+    {
+      "name": "Contributors",
+      "score": 0,
+      "reason": "project has 0 contributing companies or organizations -- score normalized to 0"
+    },
+    {
+      "name": "Dangerous-Workflow",
+      "score": 10,
+      "reason": "no dangerous workflow patterns detected"
+    },
+    {
+      "name": "Dependency-Update-Tool",
+      "score": 10,
+      "reason": "update tool detected"
+    },
+    {
+      "name": "Fuzzing",
+      "score": 0,
+      "reason": "project is not fuzzed"
+    },
+    {
+      "name": "License",
+      "score": 0,
+      "reason": "license file not detected"
+    },
+    {
+      "name": "Maintained",
+      "score": 10,
+      "reason": "13 commit(s) and 1 issue activity found in the last 90 days -- score normalized to 10"
+    },
+    {
+      "name": "Packaging",
+      "score": -1,
+      "reason": "packaging workflow not detected"
+    },
+    {
+      "name": "Pinned-Dependencies",
+      "score": 1,
+      "reason": "dependency not pinned by hash detected -- score normalized to 1"
+    },
+    {
+      "name": "SAST",
+      "score": 0,
+      "reason": "SAST tool is not run on all commits -- score normalized to 0"
+    },
+    {
+      "name": "Security-Policy",
+      "score": 9,
+      "reason": "security policy file detected"
+    },
+    {
+      "name": "Signed-Releases",
+      "score": -1,
+      "reason": "no releases found"
+    },
+    {
+      "name": "Token-Permissions",
+      "score": 10,
+      "reason": "GitHub workflow tokens follow principle of least privilege"
+    },
+    {
+      "name": "Vulnerabilities",
+      "score": 10,
+      "reason": "0 existing vulnerabilities detected"
+    }
+  ]
+}

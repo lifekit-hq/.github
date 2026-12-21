@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# The two health items of REPO-STANDARD.md, judged from what GitHub and Scorecard report.
+# health.yml fetches the readings; this script only reads them.
+#
+#   standard/health.sh community <profile.json> <security.json>   A1
+#     profile.json   GET /repos/{owner}/{repo}/community/profile
+#     security.json  GraphQL repository { isSecurityPolicyEnabled }
+#   standard/health.sh score <results.json> <threshold>           A9
+#     results.json   scorecard-action's JSON results
+#
+# Environment: WAIVERS (see waivers.sh), REPO (owner/name, for messages).
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=standard/waivers.sh
+source "$here/waivers.sh"
+
+fail() { # fail <item> <message>
+  if [[ -n "${waived[$1]+x}" ]]; then
+    echo "waived $1: $2"
+    return
+  fi
+  echo "::error title=$1::$2"
+  exit 1
+}
+
+passed() { # passed <item>
+  if [[ -n "${waived[$1]+x}" ]]; then
+    echo "::warning title=Stale waiver::$1 is waived ('${waived[$1]}') but the repository passes it; remove the waiver"
+  fi
+  echo "health: $1 passed ${REPO:+for $REPO}"
+}
+
+community() {
+  local profile=$1 security=$2 percent policy missing
+  percent=$(jq -er '.health_percentage | numbers' "$profile") ||
+    fail A1 "A1: the community profile reading holds no health_percentage"
+  policy=$(jq -r '.data.repository.isSecurityPolicyEnabled' "$security")
+  echo "community profile: ${percent}%, security policy: $policy"
+  if [[ "$percent" == 100 && "$policy" == true ]]; then
+    passed A1
+    return
+  fi
+  missing=$(jq -r --argjson policy "$([[ "$policy" == true ]] && echo true || echo false)" '
+    . as $p
+    | [ (if ($p.description // "") == "" then "a description" else empty end),
+        (if $p.files.readme == null then "a README" else empty end),
+        (if $p.files.license == null then "a LICENSE" else empty end),
+        (if $p.files.code_of_conduct_file == null then "a code of conduct" else empty end),
+        (if $p.files.contributing == null then "a CONTRIBUTING file" else empty end),
+        (if $p.files.pull_request_template == null then "a pull request template" else empty end),
+        (if $p.content_reports_enabled == false then "the setting \"Repository admins accept content reports\"" else empty end)
+      ] as $named
+    # GitHub reports files.issue_template as null when it only has issue forms, so it counts as
+    # missing only when the percentage says more is missing than the other items explain. The
+    # profile has 8 items in an organization repository (the one with content_reports_enabled),
+    # 7 in a personal one.
+    | (if $p | has("content_reports_enabled") then 8 else 7 end) as $total
+    | ($total - ($p.health_percentage * $total / 100 | round)) as $short
+    | $named
+      + (if $p.files.issue_template == null and ($named | length) < $short then ["issue templates"] else [] end)
+      + (if $policy then [] else ["a security policy (SECURITY.md)"] end)
+    | join("; ")' "$profile")
+  fail A1 "A1: community profile at ${percent}%; missing: ${missing:-an item the API does not report}${REPO:+ (https://github.com/$REPO/community)}"
+}
+
+score() {
+  local results=$1 threshold=$2 total
+  if ! jq -en --arg t "$threshold" '$t | tonumber | . >= 0 and . <= 10' >/dev/null 2>&1; then
+    echo "::error title=A9::A9: scorecard-threshold '$threshold' is not a number from 0 to 10"
+    exit 1
+  fi
+  # Scorecard reports -1 for a score it could not compute.
+  total=$(jq -er '.score | numbers | select(. >= 0)' "$results" 2>/dev/null) ||
+    { fail A9 "A9: the Scorecard results hold no score"; return; }
+  jq -r '.checks[] | "\(.score)\t\(.name): \(.reason)"' "$results"
+  echo "Scorecard score $total, threshold $threshold"
+  if jq -en --argjson s "$total" --argjson t "$threshold" '$s >= $t' >/dev/null; then
+    passed A9
+    return
+  fi
+  fail A9 "A9: Scorecard score $total is under the threshold $threshold; raise the low checks listed above"
+}
+
+read_waivers
+case "${1:-}" in
+  community) community "${2:?profile.json}" "${3:?security.json}" ;;
+  score) score "${2:?results.json}" "${3:?threshold}" ;;
+  *) echo "usage: health.sh community <profile.json> <security.json> | score <results.json> <threshold>" >&2; exit 2 ;;
+esac

@@ -1,0 +1,18 @@
+{
+  "health_percentage": 28,
+  "description": "Grocery app over Lidl, Aldi, Tesco and Dunnes in Dublin: one shared shopping list, nightly prices and loyalty cards.",
+  "documentation": "https://github.com/dsdevq/basket/tree/master/docs",
+  "files": {
+    "code_of_conduct": null,
+    "code_of_conduct_file": null,
+    "contributing": null,
+    "issue_template": null,
+    "pull_request_template": null,
+    "license": null,
+    "readme": {
+      "url": "https://api.github.com/repos/dsdevq/basket/contents/README.md",
+      "html_url": "https://github.com/dsdevq/basket/blob/main/README.md"
+    }
+  },
+  "updated_at": null
+}
