@@ -5,6 +5,7 @@
 #
 # Environment:
 #   ALINT           alint binary (default: alint on PATH)
+#   YQ              mikefarah yq binary (default: yq on PATH)
 #   WAIVERS         one "ITEM: reason" per line; every waiver prints on every run
 #   K3_EXCEPTIONS   one "path=lines" per line; a listed file passes while it stays at or under its lines
 #   UI              true for a repository with a user interface: U3 holds and F1 allows PRODUCT.md and DESIGN.md
@@ -18,6 +19,8 @@ set -euo pipefail
 root=${1:?usage: check.sh <repo-root>}
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 alint=${ALINT:-alint}
+yq=${YQ:-yq}
+"$yq" --version >/dev/null || { echo "::error title=yq missing::set YQ to the binary standard/install-yq.sh prints"; exit 1; }
 cd "$root"
 
 # C1 runs as its own job in standard.yml, so it is a valid waiver here too.
@@ -167,10 +170,16 @@ if ((${#install_files[@]})); then
   done
 fi
 
-# G6: a workflow triggered by push or pull_request carries the concurrency block.
+# G6: a workflow triggered by push or pull_request carries the concurrency block. Only the trigger
+# names under on: count, in any of its three forms: a name, a list of names or a map keyed by them.
+# A description or a branch filter that says "push" is not a trigger.
+trigger_names='explode(.) | ... comments="" | .on | (select(tag == "!!str"), select(tag == "!!seq") | .[], select(tag == "!!map") | keys | .[])'
 for file in "${workflows[@]}"; do
-  triggers=$(awk '/^on:/ {on=1; print; next} on && /^[^[:space:]#]/ {on=0} on {print}' "$file" | sed 's/[[:space:]]*#.*//')
-  if grep -qE '(^|[^_a-z])(push|pull_request|pull_request_target)([^_a-z]|$)' <<<"$triggers" \
+  if ! triggers=$("$yq" -r "$trigger_names" "$file"); then
+    add G6 "$file" "G6: not valid YAML, so its triggers cannot be read"
+    continue
+  fi
+  if grep -qxE 'push|pull_request|pull_request_target' <<<"$triggers" \
      && ! grep -qE '^concurrency:' "$file"; then
     add G6 "$file" "G6: runs on push or pull_request but has no top-level concurrency block"
   fi
