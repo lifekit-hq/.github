@@ -64,10 +64,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Inside the workspace because checkout refuses a path outside it; alint ignores .standard.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: lifekit-hq/.github
           ref: ${{ inputs.standard-ref }}
