@@ -43,13 +43,17 @@ community() {
   fi
   missing=$(jq -r --argjson policy "$([[ "$policy" == true ]] && echo true || echo false)" '
     . as $p
+    # GitHub does not document which Reported content value ticks the content reports item. In
+    # December 2026 a repository set to All users read content_reports_enabled false for over half
+    # an hour, and read true seconds after switching to Prior contributors and collaborators, the
+    # value of every organization repository then reading true. So the message names that value.
     | [ (if ($p.description // "") == "" then "a description" else empty end),
         (if $p.files.readme == null then "a README" else empty end),
         (if $p.files.license == null then "a LICENSE" else empty end),
         (if $p.files.code_of_conduct_file == null then "a code of conduct" else empty end),
         (if $p.files.contributing == null then "a CONTRIBUTING file" else empty end),
         (if $p.files.pull_request_template == null then "a pull request template" else empty end),
-        (if $p.content_reports_enabled == false then "the setting \"Repository admins accept content reports\"" else empty end)
+        (if $p.content_reports_enabled == false then "the setting \"Repository admins accept content reports\" (Settings > Moderation options > Reported content set to \"Prior contributors and collaborators\", not \"All users\")" else empty end)
       ] as $named
     # GitHub reports files.issue_template as null when it only has issue forms, so it counts as
     # missing only when the percentage says more is missing than the other items explain. The

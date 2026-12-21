@@ -177,7 +177,7 @@ off="$readings/security-policy-off.json"
 verdict A1-full-profile-passes 0 "health: A1 passed" community "$readings/profile-lifekit-common.json" "$on"
 verdict A1-no-security-policy-fails 1 "community profile at 100%; missing: a security policy (SECURITY.md)" \
   community "$readings/profile-lifekit-common.json" "$off"
-verdict A1-content-reports-off-is-named 1 'community profile at 87%; missing: the setting "Repository admins accept content reports"' \
+verdict A1-content-reports-off-names-the-value-that-ticks-it 1 'community profile at 87%; missing: the setting "Repository admins accept content reports" (Settings > Moderation options > Reported content set to "Prior contributors and collaborators", not "All users")' \
   community "$readings/profile-finance-sentry.json" "$on"
 verdict A1-bare-repository-names-each-item 1 "missing: a LICENSE; a code of conduct; a CONTRIBUTING file; a pull request template; issue templates; a security policy (SECURITY.md)" \
   community "$readings/profile-basket.json" "$off"
