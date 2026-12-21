@@ -39,10 +39,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: release-please-${{ github.repository }}
-  cancel-in-progress: false
-
 jobs:
   release-please:
     runs-on: ${{ fromJSON(inputs.runner) }}
