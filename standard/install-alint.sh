@@ -2,6 +2,12 @@
 # Installs alint at the pinned version and prints the path of its binary on the last line.
 # The release asset is pinned by version and sha256; a download or checksum failure reads as
 # infra, never as a standard finding.
+#
+# Runs that share a home folder (self-hosted runners under one user, several working copies on
+# one computer) share the cache below and start side by side. So a call leaves a binary that
+# matches the verified release asset untouched, and every file it writes is its own until a
+# rename gives it the shared name: another run never starts a binary or reads a tarball while it
+# is being written, which fails with "Text file busy" or "No such file or directory".
 set -euo pipefail
 
 version="0.24.0"
@@ -17,22 +23,39 @@ case "$(uname -m)" in
 esac
 
 cache="$HOME/.cache/alint/$version"
-tarball="$cache/alint-v$version-$arch-unknown-linux-musl.tar.gz"
+asset="alint-v$version-$arch-unknown-linux-musl"
+tarball="$cache/$asset.tar.gz"
+binary="$cache/alint"
 mkdir -p "$cache"
+# This run's own files sit inside the cache, not in a temp folder: a rename within one file system
+# swaps the shared name in one step, where mv across file systems would copy instead.
+own=()
+trap 'rm -rf "${own[@]}"' EXIT
+
 if ! echo "$sha  $tarball" | sha256sum -c --status 2>/dev/null; then
+  download=$(mktemp "$tarball.XXXXXX")
+  own+=("$download")
   if ! curl -sSfL --retry 5 --retry-delay 2 --retry-all-errors \
-      "https://github.com/zeropier/alint/releases/download/v$version/alint-v$version-$arch-unknown-linux-musl.tar.gz" \
-      -o "$tarball.tmp"; then
+      "https://github.com/zeropier/alint/releases/download/v$version/$asset.tar.gz" \
+      -o "$download"; then
     echo "::error::alint download failed (infra) - NOT a standard finding; retry the job" >&2
     exit 1
   fi
-  if ! echo "$sha  $tarball.tmp" | sha256sum -c --status; then
+  if ! echo "$sha  $download" | sha256sum -c --status; then
     echo "::error::alint checksum mismatch (infra) - NOT a standard finding" >&2
-    rm -f "$tarball.tmp"
     exit 1
   fi
-  mv "$tarball.tmp" "$tarball"
+  mv "$download" "$tarball"
 fi
-tar -xzf "$tarball" -C "$cache" --strip-components=1
-"$cache/alint" --version >&2
-echo "$cache/alint"
+
+# The release publishes no checksum of the binary itself, so it is compared with the binary inside
+# the verified tarball.
+want=$(tar -xzOf "$tarball" "$asset/alint" | sha256sum)
+if [[ ! -f "$binary" || "$(sha256sum <"$binary")" != "$want" ]]; then
+  staging=$(mktemp -d "$cache/.staging.XXXXXX")
+  own+=("$staging")
+  tar -xzf "$tarball" -C "$staging" --strip-components=1 "$asset/alint"
+  mv "$staging/alint" "$binary"
+fi
+"$binary" --version >&2
+echo "$binary"

@@ -10,7 +10,8 @@ community-health defaults. Every kept repository calls what is built here. See [
 ```bash
 # Check: what CI runs. Needs actionlint, shellcheck and alint (standard/install-alint.sh installs it) and yq (standard/install-yq.sh).
 actionlint .github/workflows/*.yml
-shellcheck standard/*.sh tests/standard/run.sh
+shellcheck standard/*.sh tests/standard/*.sh
+tests/standard/install.sh
 ALINT="$(standard/install-alint.sh | tail -1)" YQ="$(standard/install-yq.sh | tail -1)" tests/standard/run.sh
 ```
 
