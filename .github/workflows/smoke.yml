@@ -100,8 +100,15 @@ jobs:
           name="smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           # CI=true enables the config's single retry with a trace on that retry; the trace
           # lands in the work folder's test-results on the host, so it outlives the --rm container.
-          work="$RUNNER_TEMP/live-smoke"
-          rm -rf "$work" && mkdir -p "$work"
+          work="$RUNNER_TEMP/live-smoke-results"
+          # An earlier run's results may still be here, root-owned if a version that ran the
+          # browser as root left them, and only root can remove those. If the folder cannot be
+          # removed the step stops, so stale results never join this run's upload.
+          if ! rm -rf "$work" 2>/dev/null; then
+            docker run --rm -v "$work:/stale" "$image" find /stale -mindepth 1 -delete
+            rm -rf "$work"
+          fi
+          mkdir "$work"
           cleanup() {
             docker rm -f "$name-proxy" >/dev/null 2>&1 || true
             docker network rm "$name" >/dev/null 2>&1 || true
@@ -158,7 +165,7 @@ jobs:
           E2E_LIVE_LOGTO_PASSWORD: ${{ secrets.smoke-password }}
         run: |
           set -euo pipefail
-          results="$RUNNER_TEMP/live-smoke/test-results"
+          results="$RUNNER_TEMP/live-smoke-results/test-results"
           [ -d "$results" ] || exit 0
           if ! python3 -I - "$results" <<'PY'
           import base64, io, json, os, sys, urllib.parse, zipfile
@@ -205,6 +212,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: live-smoke-results
-          path: ${{ runner.temp }}/live-smoke/test-results
+          path: ${{ runner.temp }}/live-smoke-results/test-results
           if-no-files-found: ignore
           retention-days: 7
