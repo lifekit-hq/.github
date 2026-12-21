@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Self-test for standard/check.sh against fixtures taken from real repositories.
+# Self-test for standard/check.sh and standard/health.sh against fixtures taken from real
+# repositories.
 #
 #   ALINT=<alint binary> YQ=<mikefarah yq binary> tests/standard/run.sh
 #
 # fixtures/pass is built from lifekit-common's release callers, lifekit-stack's CI callers and
 # secret scan, and finance-sentry's Dependabot file, deploy workflow header, AGENTS.md headings
 # and glossary. fixtures/fail-finance-sentry is finance-sentry's own files from before the
-# standard, unchanged except that its README is cut to the first 12 lines. Each case below copies the passing fixture, breaks exactly one item the
+# standard, unchanged except that its README is cut to the first 12 lines. The passing README is
+# finance-sentry's text in the Standard Readme layout. fixtures/health holds GitHub's community
+# profile readings and Scorecard 5.7.0 results of kept repositories, taken on 2026-12-21, and
+# the two answers of GitHub's security-policy query. Each case below copies the passing fixture, breaks exactly one item the
 # way a real repository breaks it, and expects exactly that item (and no other) to fail.
 # shellcheck disable=SC2016  # the mutation snippets are single-quoted on purpose: they expand inside the copy
 set -euo pipefail
@@ -46,7 +50,19 @@ mutate() {
 }
 
 run pass "$here/fixtures/pass" ""
-run fail-finance-sentry-before-the-standard "$here/fixtures/fail-finance-sentry" "C2 F3 F4 G3 G4 G6 S2 T1"
+run fail-finance-sentry-before-the-standard "$here/fixtures/fail-finance-sentry" "A2 C2 F3 F4 G3 G4 G6 S2 T1"
+
+# A2: Standard Readme's required sections, in order, License last (REPO-STANDARD.md section 1).
+mutate A2-no-license-section A2 "sed -i '/^## License/,$ d' README.md"
+mutate A2-license-not-last A2 'printf "\n## Thanks\n\nEveryone.\n" >> README.md'
+mutate A2-usage-before-install A2 "sed -i 's/^## Install/## @@/; s/^## Usage/## Install/; s/^## @@/## Usage/' README.md"
+mutate A2-filled-template-passes "" 'cp "$here/../../templates/README.md" README.md'
+
+# G3: a public repository also calls health.yml, on push and on a schedule; a private one does not.
+mutate G3-public-with-health-passes "" 'true' PUBLIC=true
+mutate G3-public-without-health G3 'rm .github/workflows/repo-health.yml' PUBLIC=true
+mutate G3-public-health-not-scheduled G3 "sed -i '/schedule:/,+1d' .github/workflows/repo-health.yml" PUBLIC=true
+mutate G3-private-without-health-passes "" 'rm .github/workflows/repo-health.yml' PUBLIC=false
 
 mutate F1-extra-root-markdown F1 'echo "# notes" > DESIGN.md'
 # U3: a user-interface repository keeps PRODUCT.md and DESIGN.md at its root; F1 allows exactly those two, and only with ui: true.
@@ -75,13 +91,20 @@ a=s.index('  gitleaks-full:'); b=s.index('  check:')
 open('.github/workflows/ci.yml','w').write(s[:a]+s[b:])
 P"
 mutate G4-no-cooldown G4 "sed -i '/cooldown:/,+1d' .github/dependabot.yml"
+mutate G4-short-cooldown G4 "sed -i '0,/default-days: 7/s//default-days: 3/' .github/dependabot.yml"
+# G4's Dependabot presence and frozen installs: version 4 leaves them to Scorecard in a public
+# repository (A9), and keeps them for a private one, which never runs Scorecard.
+mutate G4-public-no-dependabot-passes "" 'rm .github/dependabot.yml' PUBLIC=true
+mutate G4-public-unfrozen-install-passes "" "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml" PUBLIC=true
+mutate G4-private-no-dependabot G4 'rm .github/dependabot.yml' PUBLIC=false
+mutate G4-private-no-github-actions-ecosystem G4 "sed -i 's/package-ecosystem: github-actions/package-ecosystem: npm/' .github/dependabot.yml" PUBLIC=false
 mutate G4-unfrozen-npm G4 "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml"
 mutate G4-unfrozen-dockerfile-restore G4 "mkdir docker; printf 'FROM sdk\nRUN dotnet restore App.sln\n' > docker/Dockerfile; git init -q; git add -A"
 mutate G4-flag-order-throwaway-install-passes "" "echo '      - run: npm install --no-audit --no-save x' >> .github/workflows/ci.yml"
-mutate G3-exact-tag-pin G3 "sed -i 's#standard.yml@v2#standard.yml@v2.0.0#' .github/workflows/ci.yml"
-mutate P3-held-once-vision-is "" "rm VISION.md .infinitary/settings.json; sed -i 's/ See \\[VISION.md\\](VISION.md)\\.//' AGENTS.md" WAIVERS="F4: adopting step by step"
 mutate G4-throwaway-npm-install-passes "" "echo '      - run: npm i --no-save --no-audit @playwright/test@1.62.1' >> .github/workflows/ci.yml"
 mutate G4-unlocked-dotnet-restore G4 "sed -i 's/ --locked-mode//' .github/workflows/ci.yml"
+mutate G3-exact-tag-pin G3 "sed -i 's#standard.yml@v2#standard.yml@v2.0.0#' .github/workflows/ci.yml"
+mutate P3-held-once-vision-is "" "rm VISION.md .infinitary/settings.json; sed -i 's/ See \\[VISION.md\\](VISION.md)\\.//' AGENTS.md" WAIVERS="F4: adopting step by step"
 mutate G6-no-concurrency G6 "python3 - <<'P'
 s=open('.github/workflows/ci.yml').read()
 a=s.index('concurrency:'); b=s.index('jobs:')
@@ -118,13 +141,68 @@ refused() { # refused <name> <waivers>: the run stops on the waiver itself
 }
 refused waiver-without-reason-is-refused "F1:"
 refused waiver-for-unknown-item-is-refused "Z9: because"
+refused waiver-for-retired-item-is-refused "D1: because"
+# A-ids are waivable, and a version 3 caller's C1 waiver reads as A5. check.sh judges only A2 of
+# them, so the others never read as stale.
+mutate A2-waiver-holds "" "sed -i '/^## License/,$ d' README.md" WAIVERS="A2: a documentation repository"
+mutate C1-waiver-reads-as-A5 "" 'true' WAIVERS=$'C1: titles are generated\nA9: judged by health.yml'
+if grep -q '^A5 waived: titles are generated' <<<"$LAST_OUT" && ! grep -q 'Stale waiver' <<<"$LAST_OUT"; then
+  echo "ok   C1-prints-as-A5-and-is-not-stale"
+else
+  echo "FAIL C1-prints-as-A5-and-is-not-stale"; fails=$((fails + 1))
+fi
 mutate waiver-for-passing-item-warns "" 'true' WAIVERS="F1: not needed"
 if grep -q 'Stale waiver' <<<"$LAST_OUT"; then echo "ok   stale-waiver-warns"; else echo "FAIL stale-waiver-warns"; fails=$((fails + 1)); fi
 
-# standard.yml's standard-ref default is its own major, bumped with each new major (AGENTS.md).
-default=$(sed -n '/standard-ref:/,/default:/s/.*default: "\(.*\)"/\1/p' "$here/../../.github/workflows/standard.yml")
+# health.sh: A1 and A9 over real readings.
+health="$here/../../standard/health.sh"
+readings="$here/fixtures/health"
+
+# verdict <name> <exit status> <text the output holds> <health.sh arguments...>
+verdict() {
+  local name=$1 want=$2 text=$3 out status
+  shift 3
+  out=$("$health" "$@" 2>&1) && status=0 || status=$?
+  if (( status == want )) && grep -qF -- "$text" <<<"$out"; then
+    echo "ok   $name"
+  else
+    echo "FAIL $name: expected exit $want holding '$text', got exit $status"
+    printf '     | %s\n' "${out//$'\n'/$'\n'     | }"
+    fails=$((fails + 1))
+  fi
+}
+
+on="$readings/security-policy-on.json"
+off="$readings/security-policy-off.json"
+verdict A1-full-profile-passes 0 "health: A1 passed" community "$readings/profile-lifekit-common.json" "$on"
+verdict A1-no-security-policy-fails 1 "community profile at 100%; missing: a security policy (SECURITY.md)" \
+  community "$readings/profile-lifekit-common.json" "$off"
+verdict A1-content-reports-off-is-named 1 'community profile at 87%; missing: the setting "Repository admins accept content reports"' \
+  community "$readings/profile-finance-sentry.json" "$on"
+verdict A1-bare-repository-names-each-item 1 "missing: a LICENSE; a code of conduct; a CONTRIBUTING file; a pull request template; issue templates; a security policy (SECURITY.md)" \
+  community "$readings/profile-basket.json" "$off"
+WAIVERS="A1: adopting step by step" verdict A1-waiver-holds-and-prints 0 "waived A1:" community "$readings/profile-basket.json" "$off"
+
+verdict A9-under-threshold-fails 1 "Scorecard score 5.8 is under the threshold 6.0" score "$readings/scorecard-dot-github.json" 6.0
+verdict A9-at-threshold-passes 0 "health: A9 passed" score "$readings/scorecard-dot-github.json" 5.8
+verdict A9-prints-every-check 1 "0	License: license file not detected" score "$readings/scorecard-basket.json" 6.0
+noscore="$work/no-score.json"
+jq 'del(.score)' "$readings/scorecard-basket.json" >"$noscore"
+verdict A9-results-without-score-fail 1 "hold no score" score "$noscore" 6.0
+verdict A9-missing-results-fail 1 "hold no score" score "$work/absent.json" 6.0
+verdict A9-threshold-must-be-a-number 1 "is not a number from 0 to 10" score "$readings/scorecard-dot-github.json" six
+WAIVERS="A9: advisories wait on upstream" verdict A9-waiver-holds-and-prints 0 "waived A9:" score "$readings/scorecard-basket.json" 6.0
+
+# Each shared workflow's standard-ref default is its own major, bumped with each new major (AGENTS.md).
 version=$(sed -n 's/^Version \([0-9][0-9]*\)\..*/\1/p' "$here/../../REPO-STANDARD.md" | head -1)
-if [[ -n "$version" && "$default" == "v$version" ]]; then echo "ok   standard-ref default is v$version"; else echo "FAIL standard-ref default '$default' is not v$version"; fails=$((fails + 1)); fi
+for workflow in standard.yml health.yml; do
+  default=$(sed -n '/standard-ref:/,/default:/s/.*default: "\(.*\)"/\1/p' "$here/../../.github/workflows/$workflow")
+  if [[ -n "$version" && "$default" == "v$version" ]]; then
+    echo "ok   $workflow standard-ref default is v$version"
+  else
+    echo "FAIL $workflow standard-ref default '$default' is not v$version"; fails=$((fails + 1))
+  fi
+done
 
 if (( fails )); then echo "$fails case(s) failed"; exit 1; fi
 echo "all cases passed"

@@ -1,0 +1,40 @@
+{
+  "health_percentage": 87,
+  "description": "Personal finance platform: Angular 21 + ASP.NET Core 9 modular CQRS. Bank, crypto, and brokerage sync with budgets, alerts, and subscriptions.",
+  "documentation": "https://github.com/lifekit-hq/finance-sentry/tree/master/docs",
+  "files": {
+    "code_of_conduct": {
+      "key": "other",
+      "name": "Other",
+      "html_url": "https://github.com/lifekit-hq/.github/blob/main/CODE_OF_CONDUCT.md",
+      "url": "https://api.github.com/repos/lifekit-hq/finance-sentry/community/code_of_conduct"
+    },
+    "code_of_conduct_file": {
+      "url": "https://api.github.com/repos/lifekit-hq/.github/contents/CODE_OF_CONDUCT.md",
+      "html_url": "https://github.com/lifekit-hq/.github/blob/main/CODE_OF_CONDUCT.md"
+    },
+    "contributing": {
+      "url": "https://api.github.com/repos/lifekit-hq/finance-sentry/contents/CONTRIBUTING.md",
+      "html_url": "https://github.com/lifekit-hq/.github/blob/main/CONTRIBUTING.md"
+    },
+    "issue_template": null,
+    "pull_request_template": {
+      "url": "https://api.github.com/repos/lifekit-hq/finance-sentry/contents/.github/PULL_REQUEST_TEMPLATE.md",
+      "html_url": "https://github.com/lifekit-hq/finance-sentry/blob/main/.github/PULL_REQUEST_TEMPLATE.md"
+    },
+    "license": {
+      "key": "mit",
+      "name": "MIT License",
+      "spdx_id": "MIT",
+      "url": "https://api.github.com/licenses/mit",
+      "node_id": "MDc6TGljZW5zZTEz",
+      "html_url": "https://github.com/lifekit-hq/finance-sentry/blob/main/LICENSE"
+    },
+    "readme": {
+      "url": "https://api.github.com/repos/lifekit-hq/finance-sentry/contents/README.md",
+      "html_url": "https://github.com/lifekit-hq/finance-sentry/blob/main/README.md"
+    }
+  },
+  "updated_at": null,
+  "content_reports_enabled": false
+}

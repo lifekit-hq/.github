@@ -1,20 +1,80 @@
 # lifekit-hq/.github
 
-Org-level defaults and standards for every `lifekit-hq` repository.
+Org profile and shared community defaults
+
+This repository holds the repository gold standard, the shared workflows that check it and the
+organization's community defaults.
+
+Every kept repository in lifekit-hq and dsdevq meets [REPO-STANDARD.md](REPO-STANDARD.md), version 4.
+It points to public standards and states only the choices that are ours. Scope is in [VISION.md](VISION.md).
+
+## Table of Contents
+
+- [Install](#install)
+- [Usage](#usage)
+- [How the standard propagates](#how-the-standard-propagates)
+- [Status](#status)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Install
+
+A repository calls the shared workflows, pinned to the standard's version tag:
+
+```yaml
+jobs:
+  standard:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: lifekit-hq/.github/.github/workflows/standard.yml@v4
+  secrets-scan:
+    permissions:
+      contents: read
+    uses: lifekit-hq/.github/.github/workflows/secrets-scan.yml@v4
+    with:
+      mode: git
+```
+
+A public repository also calls `health.yml` on `main` and weekly; the header of
+[health.yml](.github/workflows/health.yml) holds that caller.
+
+## Usage
 
 | File | Role |
 |---|---|
-| [`REPO-STANDARD.md`](REPO-STANDARD.md) | **The repo gold standard**, version 3: 34 items, each held by a check, a setting or review. Section 9 (UI and UX) holds the user-interface repositories. |
-| [`.github/workflows/standard.yml`](.github/workflows/standard.yml) | The shared check that fails a pull request on the machine-held items. Rules and scripts: [`standard/`](standard/) |
+| [`REPO-STANDARD.md`](REPO-STANDARD.md) | The standard: nine adopted public standards and our own items, each held by a check, a health run, a setting or review |
+| [`.github/workflows/standard.yml`](.github/workflows/standard.yml) | Fails a pull request on the machine-held items. Rules and scripts: [`standard/`](standard/) |
+| [`.github/workflows/health.yml`](.github/workflows/health.yml) | Fails on `main` and weekly when the community profile is under 100% or the OpenSSF Scorecard score is under the threshold |
 | [`.github/workflows/`](.github/workflows/) | The other shared workflows: `secrets-scan`, `release-please`, `weekly-release`, `smoke`, `python-ci` |
-| [`templates/`](templates/) | Starting points for a repository's `AGENTS.md` and `VISION.md` |
+| [`templates/`](templates/) | Starting points for a repository's `AGENTS.md`, `VISION.md` and `README.md` |
 | [`profile/README.md`](profile/README.md) | The organization's public profile page |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Default contribution ground rules (a repo's own copy wins) |
-| [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) · [`SECURITY.md`](SECURITY.md) · [`SUPPORT.md`](SUPPORT.md) | Default community health files inherited by all public repos |
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
+[`SECURITY.md`](SECURITY.md), [`SUPPORT.md`](SUPPORT.md) and the issue and pull request templates are
+the defaults every public `lifekit-hq` repository inherits.
+
+The check and its self-test run locally with the commands in [AGENTS.md](AGENTS.md).
 
 ## How the standard propagates
 
 1. `REPO-STANDARD.md` here is the single source; it never forks silently.
-2. Each kept repository calls `standard.yml` and `secrets-scan.yml` from here, pinned to the standard's version tag (`v3`). The check fails its pull requests on the machine-held items.
-3. An amendment that changes a rule is a new major tag (`v4`). Dependabot proposes it in every repository, and that pull request fails until the repository meets the new items, so each amendment re-audits every repository by itself. A fix that changes no rule moves the current major tag.
-4. A repository that genuinely differs passes a waiver to `standard.yml`, with a reason. The check prints every waiver on every run; it never skips an item silently.
+2. Each kept repository calls `standard.yml` and `secrets-scan.yml`, and a public one `health.yml`, pinned to the standard's version tag (`v4`).
+3. An amendment that changes a rule is a new major tag (`v5`). Dependabot proposes it in every repository, and that pull request fails until the repository meets the new items, so each amendment re-audits every repository by itself. A fix that changes no rule moves the current major tag.
+4. A repository that genuinely differs passes a waiver to the workflow, with a reason. Every run prints every waiver; nothing is skipped silently.
+
+## Status
+
+| Capability | Tier |
+|---|---|
+| `standard.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml` | production |
+| `health.yml` | experimental |
+
+## Contributing
+
+Ask questions in [the issues](https://github.com/lifekit-hq/.github/issues). Pull requests are
+accepted; see [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+[MIT](LICENSE) © Denys Sychov

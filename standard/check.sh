@@ -9,11 +9,14 @@
 #   WAIVERS         one "ITEM: reason" per line; every waiver prints on every run
 #   K3_EXCEPTIONS   one "path=lines" per line; a listed file passes while it stays at or under its lines
 #   UI              true for a repository with a user interface: U3 holds and F1 allows PRODUCT.md and DESIGN.md
+#   PUBLIC          true for a public repository: G3 also requires the health.yml call, and G4 leaves
+#                   Dependabot's presence and frozen installs to Scorecard (a private one keeps them)
 #   REPO            owner/name, for messages only
 #
 # File-shaped items run in alint (standard/alint.yml). The items that need "some workflow
 # has X" (C2, G3, G4, G6, S2) run here, because alint's rules judge one file at a time.
-# Exit 1 when any item fails after waivers; C1 (the pull request title) runs in standard.yml.
+# Exit 1 when any item fails after waivers; A5 (the pull request title) runs in standard.yml
+# and A1 and A9 in health.yml.
 set -euo pipefail
 
 root=${1:?usage: check.sh <repo-root>}
@@ -23,36 +26,16 @@ yq=${YQ:-yq}
 "$yq" --version >/dev/null || { echo "::error title=yq missing::set YQ to the binary standard/install-yq.sh prints"; exit 1; }
 cd "$root"
 
-# C1 runs as its own job in standard.yml, so it is a valid waiver here too.
-known_items=" F1 F2 F3 F4 F5 P3 C1 C2 G3 G4 G6 K3 S2 T1 U3 "
-
 violations=$(mktemp)
 trap 'rm -f "$violations"' EXIT
 
 add() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >>"$violations"; }
 
-declare -A waived=()
-echo "::group::Waivers in force"
-if [[ -z "$(tr -d '[:space:]' <<<"${WAIVERS:-}")" ]]; then
-  echo "none"
-else
-  while IFS= read -r line; do
-    [[ -z "${line//[[:space:]]/}" ]] && continue
-    item=${line%%:*}
-    reason=${line#*:}
-    item=$(tr -d '[:space:]' <<<"$item")
-    reason=$(sed 's/^[[:space:]]*//;s/[[:space:]]*$//' <<<"$reason")
-    if [[ "$line" != *:* || -z "$reason" || "$known_items" != *" $item "* ]]; then
-      echo "::error title=Bad waiver::'$line' must read 'ITEM: reason' with a known item and a non-empty reason"
-      exit 1
-    fi
-    waived[$item]=$reason
-    echo "$item waived: $reason"
-  done <<<"$WAIVERS"
-fi
-echo "::endgroup::"
+# shellcheck source=standard/waivers.sh
+source "$here/waivers.sh"
+read_waivers
 
-# --- alint: F1-F5, P3, K3, T1 ---
+# --- alint: A2, F1-F5, P3, K3, T1 ---
 alint_json=$(mktemp)
 "$alint" -c "$here/alint.yml" check -f json >"$alint_json" || true
 if ! jq -e '.results' "$alint_json" >/dev/null 2>&1; then
@@ -112,7 +95,7 @@ calls() { # calls <workflow-file-name>: every caller line for one shared workflo
 # C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
 for name in release-please.yml weekly-release.yml; do
   if ! calls "$name" | grep -qE "@$tag([[:space:]]|\$)"; then
-    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v3); a repository that ships no release waives C2 with a reason"
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v4); a repository that ships no release waives C2 with a reason"
   fi
 done
 
@@ -122,58 +105,78 @@ if ((${#workflows[@]})); then
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
     if ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v3 (not an exact tag or a branch)"
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v4 (not an exact tag or a branch)"
     fi
   done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
-    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v3)"
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v4)"
   fi
 done
+# The trigger names under on:, in any of its three forms: a name, a list of names or a map keyed
+# by them. A description or a branch filter that says "push" is not a trigger.
+trigger_names='explode(.) | ... comments="" | .on | (select(tag == "!!str"), select(tag == "!!seq") | .[], select(tag == "!!map") | keys | .[])'
 
-# G4: Dependabot watches every ecosystem with a cooldown; installs are frozen. A global or
+# A public repository also calls health.yml, from a workflow that runs on push and on a schedule.
+if [[ "${PUBLIC:-false}" == true ]]; then
+  health_runs=false
+  for file in "${workflows[@]}"; do
+    grep -qE "uses:[[:space:]]*$shared/health\.yml@" "$file" || continue
+    triggers=$("$yq" -r "$trigger_names" "$file") || continue
+    if grep -qx push <<<"$triggers" && grep -qx schedule <<<"$triggers"; then health_runs=true; fi
+  done
+  if ! $health_runs; then
+    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v4)"
+  fi
+fi
+
+# G4: a version Dependabot proposes is at least 7 days old. In a public repository Scorecard
+# judges whether Dependabot watches it and whether dependencies are pinned (A9); a private
+# repository never runs Scorecard, so version 3's two checks stay for it: Dependabot watches every
+# ecosystem, GitHub Actions included, and installs are frozen to the lockfile. A global or
 # --no-save install is a throwaway tool install, not the project's dependencies.
+private=true
+[[ "${PUBLIC:-false}" == true ]] && private=false
 dependabot=
 for f in .github/dependabot.yml .github/dependabot.yaml; do [[ -f $f ]] && dependabot=$f; done
 if [[ -z "$dependabot" ]]; then
-  add G4 ".github/dependabot.yml" "G4: Dependabot config is missing"
+  if $private; then add G4 ".github/dependabot.yml" "G4: Dependabot config is missing"; fi
 else
   ecosystems=$(grep -cE '^[[:space:]]*-?[[:space:]]*package-ecosystem:' "$dependabot" || true)
   cooldowns=$(grep -cE '^[[:space:]]+cooldown:' "$dependabot" || true)
-  if (( ecosystems == 0 )); then
+  if $private && (( ecosystems == 0 )); then
     add G4 "$dependabot" "G4: Dependabot watches no ecosystem"
   elif (( cooldowns < ecosystems )); then
     add G4 "$dependabot" "G4: $ecosystems ecosystems but $cooldowns cooldown blocks; each needs cooldown: default-days: 7"
   fi
-  if ! grep -qE 'package-ecosystem:[[:space:]]*"?github-actions' "$dependabot"; then
+  if $private && ! grep -qE 'package-ecosystem:[[:space:]]*"?github-actions' "$dependabot"; then
     add G4 "$dependabot" "G4: Dependabot does not watch github-actions"
   fi
   while IFS= read -r days; do
     if (( days < 7 )); then add G4 "$dependabot" "G4: cooldown default-days is $days; it is at least 7"; fi
   done < <(grep -oE 'default-days:[[:space:]]*[0-9]+' "$dependabot" | grep -oE '[0-9]+' || true)
 fi
-install_files=("${workflows[@]}")
-while IFS= read -r f; do install_files+=("$f"); done < <(git ls-files '*Dockerfile*' '**/Dockerfile*' 2>/dev/null | sort -u)
-if ((${#install_files[@]})); then
-  frozen_patterns=(
-    '\bnpm (install|i)\b(?!.*\s(-g|--global|--no-save)\b)'
-    '\bdotnet restore\b(?!.*--locked-mode)'
-    '\buv sync\b(?!.*--(locked|frozen))'
-    '\byarn install\b(?!.*--(frozen-lockfile|immutable))'
-    '\bpnpm install\b(?!.*--frozen-lockfile)'
-  )
-  for p in "${frozen_patterns[@]}"; do
-    while IFS=: read -r file line _; do
-      add G4 "$file" "G4:$line: install is not frozen to the lockfile (npm ci, dotnet restore --locked-mode, uv sync --locked, pnpm install --frozen-lockfile)"
-    done < <(grep -HnP -- "$p" "${install_files[@]}" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)
-  done
+if $private; then
+  install_files=("${workflows[@]}")
+  while IFS= read -r f; do install_files+=("$f"); done < <(git ls-files '*Dockerfile*' '**/Dockerfile*' 2>/dev/null | sort -u)
+  if ((${#install_files[@]})); then
+    frozen_patterns=(
+      '\bnpm (install|i)\b(?!.*\s(-g|--global|--no-save)\b)'
+      '\bdotnet restore\b(?!.*--locked-mode)'
+      '\buv sync\b(?!.*--(locked|frozen))'
+      '\byarn install\b(?!.*--(frozen-lockfile|immutable))'
+      '\bpnpm install\b(?!.*--frozen-lockfile)'
+    )
+    for p in "${frozen_patterns[@]}"; do
+      while IFS=: read -r file line _; do
+        add G4 "$file" "G4:$line: install is not frozen to the lockfile (npm ci, dotnet restore --locked-mode, uv sync --locked, pnpm install --frozen-lockfile)"
+      done < <(grep -HnP -- "$p" "${install_files[@]}" 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' || true)
+    done
+  fi
 fi
 
-# G6: a workflow triggered by push or pull_request carries the concurrency block. Only the trigger
-# names under on: count, in any of its three forms: a name, a list of names or a map keyed by them.
-# A description or a branch filter that says "push" is not a trigger.
-trigger_names='explode(.) | ... comments="" | .on | (select(tag == "!!str"), select(tag == "!!seq") | .[], select(tag == "!!map") | keys | .[])'
+# G6: a workflow triggered by push or pull_request carries the concurrency block.
 for file in "${workflows[@]}"; do
   if ! triggers=$("$yq" -r "$trigger_names" "$file"); then
     add G6 "$file" "G6: not valid YAML, so its triggers cannot be read"
@@ -192,7 +195,7 @@ for file in "${workflows[@]}"; do
 done
 if $deploys; then
   if ! calls smoke.yml | grep -qE "@$tag([[:space:]]|\$)"; then
-    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v3)"
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v4)"
   fi
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"
@@ -223,7 +226,8 @@ while IFS=$'\t' read -r item path msg; do
   failed=1
 done <"$violations"
 for item in "${!waived[@]}"; do
-  if [[ -z "${hit[$item]+x}" && "$item" != C1 ]]; then
+  # The A items other than A2 are judged elsewhere (the title job, health.yml, review).
+  if [[ -z "${hit[$item]+x}" && ( "$item" != A* || "$item" == A2 ) ]]; then
     echo "::warning title=Stale waiver::$item is waived ('${waived[$item]}') but the repository passes it; remove the waiver"
   fi
 done
