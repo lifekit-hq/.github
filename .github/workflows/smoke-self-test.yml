@@ -1,0 +1,114 @@
+name: Smoke self-test
+
+# Calls the shared smoke.yml from the same commit with a journey that fails after typing the smoke
+# email and password (tests/smoke), then reads what the failed smoke uploaded: no file may hold
+# either value, and the result that holds neither must still be there. It runs only when the smoke
+# workflow or its fixture changes, since it pulls the browser image.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/smoke.yml
+      - .github/workflows/smoke-self-test.yml
+      - tests/smoke/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/smoke.yml
+      - .github/workflows/smoke-self-test.yml
+      - tests/smoke/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  stand-ins:
+    name: Stand-in smoke secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      email: ${{ steps.make.outputs.email }}
+      password: ${{ steps.make.outputs.password }}
+    steps:
+      # Shaped like the real pair: an address, and 44 base64 characters as the rotation sets.
+      - id: make
+        run: |
+          echo "email=smoke-self-test-${GITHUB_RUN_ID}@example.com" >> "$GITHUB_OUTPUT"
+          echo "password=$(openssl rand -base64 33)" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    name: Smoke with a refused sign-in
+    needs: stand-ins
+    permissions:
+      contents: read
+    uses: ./.github/workflows/smoke.yml
+    with:
+      base-url: https://example.com
+      directory: tests/smoke
+      config: playwright.live.config.ts
+      e2e-dir: e2e
+    secrets:
+      smoke-email: ${{ needs.stand-ins.outputs.email }}
+      smoke-password: ${{ needs.stand-ins.outputs.password }}
+
+  uploads-no-secret:
+    name: The failed smoke uploads no file that holds a smoke secret
+    needs: [stand-ins, smoke]
+    if: ${{ !cancelled() && needs.stand-ins.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The journey failed the smoke
+        env:
+          SMOKE: ${{ needs.smoke.result }}
+        run: |
+          [ "$SMOKE" = failure ] || { echo "::error::the smoke ended '$SMOKE'; its journey must fail it"; exit 1; }
+
+      - name: Fetch what the smoke uploaded
+        uses: actions/download-artifact@v4
+        with:
+          name: live-smoke-results
+          path: uploaded
+
+      # Looks in every file and zip member, in the forms a Playwright trace stores text: as is,
+      # JSON-escaped, URL-encoded and base64.
+      - name: No uploaded file holds a stand-in, and the screenshot is kept
+        env:
+          SMOKE_EMAIL: ${{ needs.stand-ins.outputs.email }}
+          SMOKE_PASSWORD: ${{ needs.stand-ins.outputs.password }}
+        run: |
+          python3 -I - uploaded <<'PY'
+          import base64, io, json, os, sys, urllib.parse, zipfile
+
+          forms = set()
+          for v in (os.environ["SMOKE_EMAIL"], os.environ["SMOKE_PASSWORD"]):
+              raw = v.encode()
+              for f in (v, json.dumps(v)[1:-1], urllib.parse.quote(v, safe=""), urllib.parse.quote_plus(v),
+                        base64.b64encode(raw).decode(), base64.urlsafe_b64encode(raw).decode()):
+                  forms.add(f.encode())
+
+          def holding(name, data):
+              found = [name] if any(f in data or f in name.encode() for f in forms) else []
+              if zipfile.is_zipfile(io.BytesIO(data)):
+                  with zipfile.ZipFile(io.BytesIO(data)) as z:
+                      for member in z.infolist():
+                          found += holding(f"{name}!{member.filename}", z.read(member))
+              return found
+
+          uploaded, leaks = [], []
+          for root, _, files in os.walk(sys.argv[1]):
+              for f in files:
+                  path = os.path.join(root, f)
+                  rel = os.path.relpath(path, sys.argv[1])
+                  uploaded.append(rel)
+                  with open(path, "rb") as h:
+                      leaks += holding(rel, h.read())
+          print("uploaded:", *uploaded, sep="\n  ")
+          if leaks:
+              sys.exit("holds a smoke secret:\n  " + "\n  ".join(leaks))
+          if not any(u.endswith(".png") for u in uploaded):
+              sys.exit("the failure screenshot, which holds no secret, was not uploaded")
+          PY
