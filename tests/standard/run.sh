@@ -204,5 +204,33 @@ for workflow in standard.yml health.yml; do
   fi
 done
 
+# A shared workflow_call workflow with its own top-level concurrency group deadlocks every caller
+# that names the same group (G6 requires the caller to carry one): GitHub cancels the run before
+# any job starts. Callers own concurrency, so no reusable workflow may declare it.
+reusable_with_concurrency() {
+  local file
+  for file in "$@"; do
+    if [[ "$("$YQ" '(.on | has("workflow_call")) and has("concurrency")' "$file")" == "true" ]]; then
+      echo "${file##*/}"
+    fi
+  done
+}
+offenders=$(reusable_with_concurrency "$here"/../../.github/workflows/*.yml)
+if [[ -z "$offenders" ]]; then
+  echo "ok   no workflow_call workflow declares top-level concurrency"
+else
+  echo "FAIL workflow_call workflows declare top-level concurrency: $offenders"; fails=$((fails + 1))
+fi
+# Pin that the detector fires on the real failing shape: release-please.yml as it stood with the block.
+broken="$work/release-please-with-concurrency.yml"
+{ sed '/^jobs:/,$ d' "$here/../../.github/workflows/release-please.yml"
+  printf 'concurrency:\n  group: release-please-${{ github.repository }}\n  cancel-in-progress: false\n\n'
+  sed -n '/^jobs:/,$ p' "$here/../../.github/workflows/release-please.yml"; } >"$broken"
+if [[ "$(reusable_with_concurrency "$broken")" == "release-please-with-concurrency.yml" ]]; then
+  echo "ok   a workflow_call workflow with top-level concurrency is detected"
+else
+  echo "FAIL a workflow_call workflow with top-level concurrency went undetected"; fails=$((fails + 1))
+fi
+
 if (( fails )); then echo "$fails case(s) failed"; exit 1; fi
 echo "all cases passed"
