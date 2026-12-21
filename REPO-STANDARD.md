@@ -184,4 +184,5 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 | Repository | Tier | Version | Waivers |
 | --- | --- | --- | --- |
 | memory (private) | production | v4 | A2, C2, F1, F3, F4, G4, G6; the reasons sit in the repository's own standard workflow |
+| fundamentals | production | v4 | F4, C2; the reasons sit in the repository's own standard workflow |
 | (filled in by each adoption) | | | |
