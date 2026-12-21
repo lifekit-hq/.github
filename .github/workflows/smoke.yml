@@ -78,7 +78,9 @@ jobs:
       # wrapper config points the caller's config at that proxy. Sources are copied out of the
       # read-only mount so npm never writes into the workspace. The browser container holds no
       # lockfile for @playwright/test, so it installs the one pinned version: this is the single
-      # install in the standard that is not frozen by a lockfile.
+      # install in the standard that is not frozen by a lockfile. It runs as the runner's own user
+      # in a folder the runner owns: results written as root could not be dropped before the
+      # upload, nor removed by the runner's own temp cleanup.
       - name: Run the journeys
         env:
           E2E_LIVE_LOGTO_EMAIL: ${{ secrets.smoke-email }}
@@ -97,9 +99,9 @@ jobs:
           image="mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble"
           name="smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           # CI=true enables the config's single retry with a trace on that retry; the trace
-          # lands in a host directory so it outlives the --rm container.
-          results="$RUNNER_TEMP/live-smoke-results"
-          rm -rf "$results" && mkdir -p "$results"
+          # lands in the work folder's test-results on the host, so it outlives the --rm container.
+          work="$RUNNER_TEMP/live-smoke"
+          rm -rf "$work" && mkdir -p "$work"
           cleanup() {
             docker rm -f "$name-proxy" >/dev/null 2>&1 || true
             docker network rm "$name" >/dev/null 2>&1 || true
@@ -130,10 +132,12 @@ jobs:
             (exec 3<>"/dev/tcp/$gateway/3128") 2>/dev/null && break
             sleep 1
           done
-          docker run --rm --network "$name" -e CI=true -e E2E_LIVE_LOGTO_EMAIL -e E2E_LIVE_LOGTO_PASSWORD \
+          # HOME=/tmp: the runner's uid may have no home in the image, and npm and Chromium write there.
+          docker run --rm --network "$name" --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -e CI=true -e E2E_LIVE_LOGTO_EMAIL -e E2E_LIVE_LOGTO_PASSWORD \
             -e E2E_LIVE_BASE_URL="$BASE_URL" -e PROXY_SERVER="http://$gateway:3128" \
             -e E2E_DIR -e CONFIG -e PLAYWRIGHT_VERSION \
-            -v "$PWD/$DIRECTORY:/repo:ro" -v "$results:/work/test-results" -w /work \
+            -v "$PWD/$DIRECTORY:/repo:ro" -v "$work:/work" -w /work \
             "$image" \
             bash -c 'cp -r "/repo/$E2E_DIR" "/repo/$CONFIG" . \
               && npm i --no-save --no-audit --no-fund "@playwright/test@$PLAYWRIGHT_VERSION" \
@@ -144,17 +148,19 @@ jobs:
       # fill action and the request bodies in trace.zip), so a failed run's results hold the
       # smoke user's email and password. Drop every file that holds either value, looking inside
       # zip members at any depth and in the encodings a trace stores (as is, JSON-escaped, URL-
-      # encoded, base64). It fails closed: if the scan cannot finish, the whole folder goes.
+      # encoded, base64). It fails closed: if the scan or a removal fails, the whole folder goes,
+      # and if that fails too the step fails, so the upload below does not run.
       - name: Drop results that hold a smoke secret
+        id: scrub
         if: failure()
         env:
           E2E_LIVE_LOGTO_EMAIL: ${{ secrets.smoke-email }}
           E2E_LIVE_LOGTO_PASSWORD: ${{ secrets.smoke-password }}
         run: |
           set -euo pipefail
-          results="$RUNNER_TEMP/live-smoke-results"
+          results="$RUNNER_TEMP/live-smoke/test-results"
           [ -d "$results" ] || exit 0
-          python3 -I - "$results" <<'PY' || { rm -rf "$results"; echo "Scan failed; dropped every result."; exit 0; }
+          if ! python3 -I - "$results" <<'PY'
           import base64, io, json, os, sys, urllib.parse, zipfile
 
           def forms(v):
@@ -187,12 +193,18 @@ jobs:
                           os.remove(path)
                           print("dropped", os.path.relpath(path, sys.argv[1]))
           PY
+          then
+            echo "Scan failed; dropping every result."
+            rm -rf "$results"
+          fi
 
+      # Only a scrub that finished uploads: if it failed or was skipped, a result may still hold a
+      # secret.
       - name: Keep the traces
-        if: failure()
+        if: failure() && steps.scrub.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: live-smoke-results
-          path: ${{ runner.temp }}/live-smoke-results
+          path: ${{ runner.temp }}/live-smoke/test-results
           if-no-files-found: ignore
           retention-days: 7
