@@ -1,7 +1,7 @@
 # lifekit-hq/.github glossary
 
 **Standard**:
-The checklist in `REPO-STANDARD.md`. Each item has an id (F1, G3, K3) and a way it is held: check, setting or review.
+The checklist in `REPO-STANDARD.md`. Each item has an id (F1, G3, K3) and a way it is held: check, health, setting or review.
 
 **Item**:
 One rule of the standard, named by its id. A waiver, a check failure and a fixture all name the item.
