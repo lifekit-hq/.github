@@ -10,9 +10,11 @@ community-health defaults. Every kept repository calls what is built here. See [
 ```bash
 # Check: what CI runs. Needs actionlint, shellcheck and alint (standard/install-alint.sh installs it) and yq (standard/install-yq.sh).
 actionlint .github/workflows/*.yml
-shellcheck standard/*.sh tests/standard/*.sh
+shellcheck standard/*.sh tests/standard/*.sh tests/smoke/*.sh
 tests/standard/install.sh
 ALINT="$(standard/install-alint.sh | tail -1)" YQ="$(standard/install-yq.sh | tail -1)" tests/standard/run.sh
+# When smoke.yml or tests/smoke/ change; needs docker.
+YQ="$(standard/install-yq.sh | tail -1)" tests/smoke/run.sh
 ```
 
 ## Where truth lives
@@ -21,6 +23,7 @@ ALINT="$(standard/install-alint.sh | tail -1)" YQ="$(standard/install-yq.sh | ta
 - Shared workflows: `.github/workflows/` (`standard`, `health`, `secrets-scan`, `release-please`, `weekly-release`, `smoke`, `python-ci`).
 - Starting points for a repository: [templates/AGENTS.md](templates/AGENTS.md), [templates/VISION.md](templates/VISION.md) and [templates/README.md](templates/README.md).
 - Fixtures for the self-test: `tests/standard/fixtures/`, each taken from a real repository.
+- The smoke self-test: `tests/smoke/run.sh` runs `smoke.yml`'s steps with the failing journey beside it and reads what the upload would take. `.github/workflows/smoke-self-test.yml` runs it in CI when either changes; locally it needs docker.
 
 ## Held paths
 

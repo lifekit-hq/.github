@@ -1,0 +1,40 @@
+name: Smoke self-test
+
+# Runs smoke.yml's own steps from the same commit with a journey that fails after typing stand-in
+# smoke credentials, then reads the folder its upload step names (tests/smoke/run.sh). It runs only
+# when the smoke workflow or its test changes, since it pulls the browser image.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/smoke.yml
+      - .github/workflows/smoke-self-test.yml
+      - tests/smoke/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/smoke.yml
+      - .github/workflows/smoke-self-test.yml
+      - tests/smoke/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  failed-smoke-uploads-no-secret:
+    name: a failed smoke keeps no smoke secret for upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the smoke steps with a refused sign-in
+        run: |
+          path=$(standard/install-yq.sh)
+          YQ=$(tail -1 <<<"$path")
+          export YQ
+          tests/smoke/run.sh
