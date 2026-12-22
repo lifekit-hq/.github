@@ -25,6 +25,20 @@ jobs:
     with:
       mode: git
 
+  # The caller template's permissions starting the reusable workflow: GitHub refuses at startup a
+  # called workflow that asks for more than its caller grants, which no linter reads. The job
+  # itself is skipped here because the pull request is not Dependabot's.
+  dependabot-auto-merge-starts:
+    name: dependabot-auto-merge.yml starts with the template's permissions
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/dependabot-auto-merge.yml
+    with:
+      app-id: "0"
+    secrets:
+      app-private-key: unused
+
   # The shared standard run on this repository from the same commit, so a change to a rule is
   # tried here before callers pin it. The waivers are the ones REPO-STANDARD.md's Adoption names.
   standard-on-itself:
