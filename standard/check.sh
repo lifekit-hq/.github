@@ -7,7 +7,7 @@
 #   ALINT           alint binary (default: alint on PATH)
 #   YQ              mikefarah yq binary (default: yq on PATH)
 #   WAIVERS         one "ITEM: reason" per line; every waiver prints on every run
-#   K3_EXCEPTIONS   one "path=lines" per line; a listed file passes while it stays at or under its lines
+#   K3_EXCEPTIONS   one "path=lines" per line; a listed file passes at its lines, fails above them, and the cap must equal the file's current length
 #   UI              true for a repository with a user interface: U3 holds and F1 allows PRODUCT.md and DESIGN.md
 #   PUBLIC          true for a public repository: G3 also requires the health.yml call, and G4 leaves
 #                   Dependabot's presence and frozen installs to Scorecard (a private one keeps them)
@@ -62,6 +62,19 @@ if [[ -n "$(tr -d '[:space:]' <<<"${K3_EXCEPTIONS:-}")" ]]; then
     printf '%s\t%s\t%s\n' "$id" "$path" "$msg" >>"$filtered"
   done <"$violations"
   mv "$filtered" "$violations"
+  # A cap is its file's current length: a cap above it, or for a file that is gone, lets the file grow back.
+  while IFS='=' read -r path limit; do
+    path=${path//[[:space:]]/}; limit=${limit//[[:space:]]/}
+    [[ -n "$path" ]] || continue
+    if [[ ! -f "$path" ]]; then
+      add K3 "$path" "K3: the listed exception for $path allows $limit lines but the file does not exist; remove the entry"
+      continue
+    fi
+    actual=$(awk 'END{print NR}' "$path")
+    if (( limit > actual )); then
+      add K3 "$path" "K3: the listed exception for $path allows $limit lines but the file has $actual; lower it to $actual or remove it"
+    fi
+  done <<<"$K3_EXCEPTIONS"
 fi
 
 # --- U3: a user-interface repository keeps the impeccable design context at its root. F1 lists

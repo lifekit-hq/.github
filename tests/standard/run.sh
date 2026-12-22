@@ -127,6 +127,9 @@ mutate T1-copied-secret-scan T1 'echo "      - run: curl -sSfL https://github.co
 # K3 exceptions: a listed file passes at its listed length and fails once it grows.
 mutate K3-listed-exception-holds "" 'for i in $(seq 1 1100); do echo "const a$i = $i;"; done > big.ts' K3_EXCEPTIONS="big.ts=1100"
 mutate K3-listed-exception-grew K3 'for i in $(seq 1 1101); do echo "const a$i = $i;"; done > big.ts' K3_EXCEPTIONS="big.ts=1100"
+mutate K3-listed-exception-stale-cap K3 'for i in $(seq 1 1100); do echo "const a$i = $i;"; done > big.ts' K3_EXCEPTIONS="big.ts=1200"
+mutate K3-listed-exception-file-under-limit K3 'for i in $(seq 1 900); do echo "const a$i = $i;"; done > big.ts' K3_EXCEPTIONS="big.ts=1100"
+mutate K3-listed-exception-file-gone K3 'true' K3_EXCEPTIONS="gone.ts=1100"
 
 # Waivers: one with a reason turns a failure into a printed line; one without fails; one for an item that passes warns.
 mutate waiver-with-reason-passes-and-prints "" "rm VISION.md; sed -i 's/ See \[VISION.md\](VISION.md)\.//' AGENTS.md" WAIVERS="F4: vision lands with the adoption change"
