@@ -175,7 +175,7 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   and private key. The release bot app's private key is also stored as a Dependabot secret,
   because a Dependabot pull request reads only those.
 - Label-only register: lifekit-stack passes `auto-merge: false` until one revert of an auto-merged
-  update has been rehearsed there. Its Dependabot pull requests are not auto-merged: its workflows
+  update has been rehearsed there. This repository's Dependabot pull requests are not auto-merged: its workflows
   are held paths, so the owner merges them. Every other repository auto-merges.
 - Version 4 moves to section 1 what version 3 wrote out: D1 (README) to A2, C1 (commit format)
   to A5, R2's description to A1, and, in public repositories, G4's Dependabot and pin checks and G5's advisories to A9.
