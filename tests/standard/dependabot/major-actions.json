@@ -1,0 +1,1 @@
+[{"dependencyName":"actions/checkout","dependencyType":"direct:production","updateType":"version-update:semver-major","directory":"/","packageEcosystem":"github_actions","targetBranch":"main","prevVersion":"4.2.2","newVersion":"7.0.1"}]

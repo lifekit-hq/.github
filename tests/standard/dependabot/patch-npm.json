@@ -1,0 +1,1 @@
+[{"dependencyName":"@types/node","dependencyType":"direct:development","updateType":"version-update:semver-patch","directory":"/","packageEcosystem":"npm_and_yarn","targetBranch":"main","prevVersion":"22.10.1","newVersion":"22.10.2"}]

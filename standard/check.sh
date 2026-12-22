@@ -108,7 +108,7 @@ calls() { # calls <workflow-file-name>: every caller line for one shared workflo
 # C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
 for name in release-please.yml weekly-release.yml; do
   if ! calls "$name" | grep -qE "@$tag([[:space:]]|\$)"; then
-    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v4); a repository that ships no release waives C2 with a reason"
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v5); a repository that ships no release waives C2 with a reason"
   fi
 done
 
@@ -118,13 +118,13 @@ if ((${#workflows[@]})); then
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
     if ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v4 (not an exact tag or a branch)"
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v5 (not an exact tag or a branch)"
     fi
   done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
-    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v4)"
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v5)"
   fi
 done
 # The trigger names under on:, in any of its three forms: a name, a list of names or a map keyed
@@ -140,11 +140,12 @@ if [[ "${PUBLIC:-false}" == true ]]; then
     if grep -qx push <<<"$triggers" && grep -qx schedule <<<"$triggers"; then health_runs=true; fi
   done
   if ! $health_runs; then
-    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v4)"
+    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v5)"
   fi
 fi
 
-# G4: a version Dependabot proposes is at least 7 days old. In a public repository Scorecard
+# G4: a version Dependabot proposes is at least 7 days old, and each ecosystem groups its minor and
+# patch updates (the merge rule itself, dependabot-auto-merge.yml, stays in review). In a public repository Scorecard
 # judges whether Dependabot watches it and whether dependencies are pinned (A9); a private
 # repository never runs Scorecard, so version 3's two checks stay for it: Dependabot watches every
 # ecosystem, GitHub Actions included, and installs are frozen to the lockfile. A global or
@@ -162,6 +163,10 @@ else
     add G4 "$dependabot" "G4: Dependabot watches no ecosystem"
   elif (( cooldowns < ecosystems )); then
     add G4 "$dependabot" "G4: $ecosystems ecosystems but $cooldowns cooldown blocks; each needs cooldown: default-days: 7"
+  fi
+  groups=$(grep -cE '^[[:space:]]+groups:' "$dependabot" || true)
+  if (( groups < ecosystems )); then
+    add G4 "$dependabot" "G4: $ecosystems ecosystems but $groups groups blocks; each needs a group that gathers its minor and patch updates into one pull request"
   fi
   if $private && ! grep -qE 'package-ecosystem:[[:space:]]*"?github-actions' "$dependabot"; then
     add G4 "$dependabot" "G4: Dependabot does not watch github-actions"
@@ -208,7 +213,7 @@ for file in "${workflows[@]}"; do
 done
 if $deploys; then
   if ! calls smoke.yml | grep -qE "@$tag([[:space:]]|\$)"; then
-    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v4)"
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v5)"
   fi
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"

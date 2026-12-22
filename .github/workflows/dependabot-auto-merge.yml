@@ -1,0 +1,76 @@
+name: Dependabot auto-merge (reusable)
+
+# REPO-STANDARD.md G4. A Dependabot pull request whose every update is a semver patch or minor
+# gets GitHub's native auto-merge, so it merges once the required checks pass; a 0.x minor counts
+# as a major. A major gets the label `major` and waits for its per-repository task. A caller that
+# passes auto-merge: false only labels.
+#
+# - The merge is made with a token of the release bot GitHub App, never GITHUB_TOKEN: a merge by
+#   GITHUB_TOKEN fires no push workflows, so a deploy would never run.
+# - A pull request Dependabot opened reads Dependabot's secrets, not Actions secrets: the caller's
+#   repository (or organization) stores the app's private key as a Dependabot secret too.
+# - Auto-merge needs "Allow auto-merge" on in the repository and required checks on its default
+#   branch; gh refuses otherwise and the run fails.
+# - The caller triggers on pull_request and checks out no pull request code here, so nothing the
+#   pull request changes runs with the app's token.
+
+on:
+  workflow_call:
+    inputs:
+      app-id:
+        description: "The release bot GitHub App's ID (caller passes vars.RELEASE_APP_ID)"
+        required: true
+        type: string
+      auto-merge:
+        description: "false only labels majors and leaves every merge to a person"
+        required: false
+        type: boolean
+        default: true
+      runner:
+        description: "JSON runs-on value, e.g. \"ubuntu-latest\" or [\"self-hosted\", \"linux\"]"
+        required: false
+        type: string
+        default: '"ubuntu-latest"'
+      standard-ref:
+        description: "Tag of lifekit-hq/.github the decision script is read from; leave unset"
+        required: false
+        type: string
+        default: "v5"
+    secrets:
+      app-private-key:
+        required: true
+
+permissions: {}
+
+jobs:
+  dependabot:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Inside the workspace because checkout refuses a path outside it.
+      - uses: actions/checkout@v7
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          persist-credentials: false
+      - id: metadata
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: ${{ github.token }}
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          app-id: ${{ inputs.app-id }}
+          private-key: ${{ secrets.app-private-key }}
+      - name: Label a major, auto-merge a patch or minor
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          UPDATES_JSON: ${{ steps.metadata.outputs.updated-dependencies-json }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          AUTO_MERGE: ${{ inputs.auto-merge }}
+        run: .standard/standard/dependabot-merge.sh

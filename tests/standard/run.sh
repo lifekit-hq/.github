@@ -91,6 +91,10 @@ a=s.index('  gitleaks-full:'); b=s.index('  check:')
 open('.github/workflows/ci.yml','w').write(s[:a]+s[b:])
 P"
 mutate G4-no-cooldown G4 "sed -i '/cooldown:/,+1d' .github/dependabot.yml"
+mutate G4-ecosystem-without-group G4 "python3 - <<'P'
+s=open('.github/dependabot.yml').read()
+open('.github/dependabot.yml','w').write(s[:s.rindex('    groups:')])
+P"
 mutate G4-short-cooldown G4 "sed -i '0,/default-days: 7/s//default-days: 3/' .github/dependabot.yml"
 # G4's Dependabot presence and frozen installs: version 4 leaves them to Scorecard in a public
 # repository (A9), and keeps them for a private one, which never runs Scorecard.
