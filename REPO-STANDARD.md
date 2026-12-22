@@ -104,9 +104,12 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       deploys. A 0.x minor counts as a major. A major gets the label `major` and waits for its
       per-repository task. A repository the Adoption register names, with its reason, passes
       `auto-merge: false`, which only labels, and a person merges its pull requests. Dependency
-      install scripts run only for packages on an allowlist. *check* (cooldown and grouping, and
-      in a private repository Dependabot's presence and frozen installs, which Scorecard never
-      reads there; the merge rule and the allowlist stay in review)
+      install scripts run only for packages on an allowlist. Dependabot's docker and docker-compose
+      updaters read Docker Hub only, so an entry that tracks an image on another registry
+      (ghcr.io, mcr.microsoft.com) ignores it by `dependency-name`. *check* (cooldown, grouping
+      and an unignored non-Docker Hub image, and in a private repository Dependabot's presence
+      and frozen installs, which Scorecard never reads there; the merge rule and the allowlist
+      stay in review)
 - [ ] **G5** A licence allowlist runs on every pull request; an ignored advisory carries a reason
       and a revisit condition. *review*
 - [ ] **G6** Every workflow that runs on `push` or `pull_request` carries the concurrency block;
