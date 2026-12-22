@@ -69,7 +69,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The browser runs in its own docker network so a network the runner creates or removes
       # for another job (a docker network or veth on the host) cannot reach it: in the host
@@ -209,7 +209,7 @@ jobs:
       # secret.
       - name: Keep the traces
         if: failure() && steps.scrub.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: live-smoke-results
           path: ${{ runner.temp }}/live-smoke-results/test-results

@@ -91,6 +91,10 @@ a=s.index('  gitleaks-full:'); b=s.index('  check:')
 open('.github/workflows/ci.yml','w').write(s[:a]+s[b:])
 P"
 mutate G4-no-cooldown G4 "sed -i '/cooldown:/,+1d' .github/dependabot.yml"
+mutate G4-ecosystem-without-group G4 "python3 - <<'P'
+s=open('.github/dependabot.yml').read()
+open('.github/dependabot.yml','w').write(s[:s.rindex('    groups:')])
+P"
 mutate G4-short-cooldown G4 "sed -i '0,/default-days: 7/s//default-days: 3/' .github/dependabot.yml"
 # G4's Dependabot presence and frozen installs: version 4 leaves them to Scorecard in a public
 # repository (A9), and keeps them for a private one, which never runs Scorecard.
@@ -198,8 +202,11 @@ WAIVERS="A9: advisories wait on upstream" verdict A9-waiver-holds-and-prints 0 "
 
 # Each shared workflow's standard-ref default is its own major, bumped with each new major (AGENTS.md).
 version=$(sed -n 's/^Version \([0-9][0-9]*\)\..*/\1/p' "$here/../../REPO-STANDARD.md" | head -1)
-for workflow in standard.yml health.yml; do
-  default=$(sed -n '/standard-ref:/,/default:/s/.*default: "\(.*\)"/\1/p' "$here/../../.github/workflows/$workflow")
+# Every workflow that declares the input is checked, so a new one cannot miss a bump.
+for path in "$here"/../../.github/workflows/*.yml; do
+  workflow=$(basename "$path")
+  grep -q '^      standard-ref:$' "$path" || continue
+  default=$(sed -n '/^      standard-ref:/,/default:/s/.*default: "\(.*\)"/\1/p' "$path")
   if [[ -n "$version" && "$default" == "v$version" ]]; then
     echo "ok   $workflow standard-ref default is v$version"
   else

@@ -31,7 +31,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the smoke steps with a refused sign-in
         run: |
           path=$(standard/install-yq.sh)
