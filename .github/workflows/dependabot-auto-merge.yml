@@ -10,7 +10,10 @@ name: Dependabot auto-merge (reusable)
 # - A pull request Dependabot opened reads Dependabot's secrets, not Actions secrets: the caller's
 #   repository (or organization) stores the app's private key as a Dependabot secret too.
 # - Auto-merge needs "Allow auto-merge" on in the repository and required checks on its default
-#   branch; gh refuses otherwise and the run fails.
+#   branch. A pull request nothing holds back is already mergeable, and GitHub refuses to enable
+#   auto-merge on it; the run then fails instead of merging before any check ran.
+# - A later run that finds the pull request no longer routine (Dependabot refreshed a group that
+#   now holds a major or a 0.x minor) turns auto-merge off again.
 # - The caller triggers on pull_request and checks out no pull request code here, so nothing the
 #   pull request changes runs with the app's token.
 
@@ -49,6 +52,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: read
     steps:
       # Inside the workspace because checkout refuses a path outside it.
       - uses: actions/checkout@v7

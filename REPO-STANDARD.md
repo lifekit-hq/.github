@@ -3,8 +3,8 @@
 Version 5. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
 restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 4, which
-added grouping and the merge rule to nothing in G4; version 4 had replaced version 3, which wrote
-every rule in its own words.
+had no grouping or merge rule in G4; version 5 adds both. Version 4 had replaced version 3, which
+wrote every rule in its own words.
 
 This file is one layer of several. Rules that hold for all work live above it and are not
 restated here: the agent platform's own rules (changes land through a reviewed pull request
@@ -102,7 +102,7 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       through GitHub's native auto-merge started by `dependabot-auto-merge.yml`, which signs in as
       the release bot app, never `GITHUB_TOKEN`, so the merge fires push workflows such as
       deploys. A 0.x minor counts as a major. A major gets the label `major` and waits for its
-      per-repository task. A repository that has not yet rehearsed a revert passes
+      per-repository task. A repository the Adoption register names, with its reason, passes
       `auto-merge: false`, which only labels, and a person merges its pull requests. Dependency
       install scripts run only for packages on an allowlist. *check* (cooldown and grouping, and
       in a private repository Dependabot's presence and frozen installs, which Scorecard never
@@ -174,16 +174,18 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   ecosystem has a group for minor and patch updates and it calls the workflow with the app's ID
   and private key. The release bot app's private key is also stored as a Dependabot secret,
   because a Dependabot pull request reads only those.
+- Label-only register: lifekit-stack passes `auto-merge: false` until one revert of an auto-merged
+  update has been rehearsed there; every other repository auto-merges.
 - Version 4 moves to section 1 what version 3 wrote out: D1 (README) to A2, C1 (commit format)
   to A5, R2's description to A1, and, in public repositories, G4's Dependabot and pin checks and G5's advisories to A9.
   Item ids do not change, so D1 and C1 are retired, not reused. It adds `health.yml`.
 - A repository meets version 4 once its README follows A2, its community profile is at 100%, its
   Scorecard score meets the threshold and it calls `health.yml`.
 - Each amendment that changes a rule raises the version: a new major tag (`v5`) on the shared
-  workflows, with the `standard-ref` defaults of `standard.yml` and `health.yml` bumped to it in the
+  workflows, with the `standard-ref` defaults of `standard.yml`, `health.yml` and `dependabot-auto-merge.yml` bumped to it in the
   same change.
-  Dependabot proposes the new tag in every repository, and that pull request fails until the
-  repository meets the new items. A fix that changes no rule moves the major tag (`v5`).
+  Dependabot proposes the new tag (`v6` after this version) in every repository, and that pull request fails until the
+  repository meets the new items. A fix that changes no rule moves the current major tag.
 - Waivers are inputs to `standard.yml` and `health.yml` in the repository's own CI, each with
   its reason; the check prints them on every run.
 - A1 and A9 hold for public repositories. A private one does not call `health.yml`: GitHub keeps no

@@ -202,8 +202,11 @@ WAIVERS="A9: advisories wait on upstream" verdict A9-waiver-holds-and-prints 0 "
 
 # Each shared workflow's standard-ref default is its own major, bumped with each new major (AGENTS.md).
 version=$(sed -n 's/^Version \([0-9][0-9]*\)\..*/\1/p' "$here/../../REPO-STANDARD.md" | head -1)
-for workflow in standard.yml health.yml; do
-  default=$(sed -n '/standard-ref:/,/default:/s/.*default: "\(.*\)"/\1/p' "$here/../../.github/workflows/$workflow")
+# Every workflow that declares the input is checked, so a new one cannot miss a bump.
+for path in "$here"/../../.github/workflows/*.yml; do
+  workflow=$(basename "$path")
+  grep -q '^      standard-ref:$' "$path" || continue
+  default=$(sed -n '/^      standard-ref:/,/default:/s/.*default: "\(.*\)"/\1/p' "$path")
   if [[ -n "$version" && "$default" == "v$version" ]]; then
     echo "ok   $workflow standard-ref default is v$version"
   else
