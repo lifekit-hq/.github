@@ -175,6 +175,42 @@ else
     if (( days < 7 )); then add G4 "$dependabot" "G4: cooldown default-days is $days; it is at least 7"; fi
   done < <(grep -oE 'default-days:[[:space:]]*[0-9]+' "$dependabot" | grep -oE '[0-9]+' || true)
 fi
+# Dependabot's docker and docker-compose updaters read Docker Hub only: an image on another
+# registry (ghcr.io/, mcr.microsoft.com/, localhost:5000/) gets no update or a failed run. The
+# entry must ignore each such image it can see in its directories. A name with a dot or colon
+# before its first slash is a registry host; ${VAR} images cannot be read and are skipped.
+if [[ -n "$dependabot" ]]; then
+  # shellcheck disable=SC2016  # $e and $d are yq variables
+  docker_entries='.updates[]? | select(.["package-ecosystem"] == "docker" or .["package-ecosystem"] == "docker-compose") | . as $u | .["package-ecosystem"] as $e | ((.directories // []) + [.directory])[] | select(. != null) as $d | [$e, $d, ([$u.ignore[]? | .["dependency-name"]] | join(" "))] | @tsv'
+  while IFS=$'\t' read -r eco dir ignores; do
+    [[ -n "$eco" ]] || continue
+    dir=${dir#/}
+    if [[ "$eco" == docker ]]; then pattern=('Dockerfile*'); else pattern=('*compose*.yml' '*compose*.yaml'); fi
+    for glob in "${pattern[@]}"; do
+      for f in "${dir:-.}"/$glob; do
+        [[ -f $f ]] || continue
+        if [[ "$eco" == docker ]]; then
+          images=$(sed -nE 's/^[[:space:]]*FROM[[:space:]]+(--platform=[^[:space:]]+[[:space:]]+)?([^[:space:]]+).*/\2/Ip' "$f")
+        else
+          images=$(sed -nE 's/^[[:space:]]*image:[[:space:]]*["'"'"']?([^"'"'"'[:space:]#]+).*/\1/p' "$f")
+        fi
+        while IFS= read -r image; do
+          [[ "$image" == */* && "$image" != *'$'* ]] || continue
+          host=${image%%/*}
+          [[ "$host" == *.* || "$host" == *:* || "$host" == localhost ]] || continue
+          name=${image%%@*}
+          if [[ "${name##*/}" == *:* ]]; then name=${name%:*}; fi
+          ignored=false
+          for pat in $ignores; do
+            # shellcheck disable=SC2053  # the ignore entry is a glob on purpose, as in Dependabot
+            if [[ "$name" == $pat ]]; then ignored=true; fi
+          done
+          $ignored || add G4 "$dependabot" "G4: the $eco entry for ${dir:-/} tracks $name, which is outside Docker Hub; add ignore: - dependency-name: \"$name\" (Dependabot reads Docker Hub only)"
+        done <<<"$images"
+      done
+    done
+  done < <("$yq" -r "$docker_entries" "$dependabot" 2>/dev/null || true)
+fi
 if $private; then
   install_files=("${workflows[@]}")
   while IFS= read -r f; do install_files+=("$f"); done < <(git ls-files '*Dockerfile*' '**/Dockerfile*' 2>/dev/null | sort -u)
