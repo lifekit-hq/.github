@@ -188,4 +188,5 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 | lifekit-stack | production | v4 | F4; the reasons sit in the repository's own standard workflow |
 | finance-sentry | production | v4 | None; its standard workflow passes no waivers |
 | lifekit-common | production | v4 | F4; the reasons sit in the repository's own standard workflow |
+| basket | production | v4 | F4, S2, U3; the reasons sit in the repository's own standard workflow |
 | (filled in by each adoption) | | | |
