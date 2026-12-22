@@ -6,7 +6,7 @@ The rule for everything below: a routine upgrade is silent. Only a choice that D
 
 Read this rule's Notes first. They hold the date of the last run, the rows that waited past the cap (oldest first), and the source versions the monthly rules read (commit hashes, dates). "Since the last run" means after that date; with no Notes, use the last 7 days.
 
-Today's date is in Europe/Berlin. Section 2 runs only on the first Monday of the month (the 1st to the 7th); every other week skip it with no note.
+Today's date is in Europe/Berlin. Section 2 runs only on the first Monday of the month (the 1st to the 7th); every other week skip it with no note. Section 5 runs only on the first Monday of January, April, July and October, and never before 5 April 2027: the per-product plans SCR-137 to SCR-140 are open, so 4 January 2027 is skipped. Skip it with no note on every other Monday.
 
 Core tools, for sections 3 and 4: OpenClaw, Infinitary and Claude Code. Angular, .NET and individual libraries are not core: the system follows frontend and backend practice in general, not specific libraries.
 
@@ -72,17 +72,37 @@ List the open Dependabot pull requests in every kept repository: the Continue an
 
 Read this week's release-read verdicts: the adopt, skip or later each core tool's release-read automation left in its Notes (none yet means skip this part), and Infinitary's own release notes since the last run. A row only when a change applies to a goals.md line or to a kept repository; a patch release with nothing to adopt is silent. Each row names the release, what it changes for us, and adopt, skip or later with the reason.
 
-## 5. The card
+## 5. Products, quarterly
 
-Collect the rows of sections 1 to 4 and the rows waiting in Notes. Put them on one decision card, one question per row: the row, its evidence, the recommendation and reason, and the options Apply, Skip and Later. Title it Freshness with the date.
+Check each product on the **Continue** and **Freeze** lists of `system/goals.md`; skip **Retire** (its step owns it). Judge each from what already ran, and run nothing against it.
 
-- Cap: at most 8 rows (the most an automation card shows at once). Order: security first, then rows tied to a goals.md line, then oldest first. Rows past the cap wait in Notes, oldest first, and lead their group next week.
-- On the first Monday of a month the rules rows (at most 3) count inside the cap.
+1. **Still used.** Its default branch's commits in the last 90 days, its latest deploys, and its own usage records (a deploy log, a sync run, a report it produced). A Continue product needs recent work; a Freeze product needs only that it still runs.
+2. **Outdated or past end of life.** Read each runtime and framework version it pins (global.json, package.json engines, Dockerfile bases, CI setup steps) against endoflife.date: a part past end of life, or that reaches it before the next quarterly run, counts. Also read the product's latest `Standard` run on its default branch (the gold standard audit) for failed items; read the run, do not rerun the check.
+3. **Vision.** Read its VISION.md against what it now does and against its goals.md line. It still holds when the Accepts and Resists lines describe the product as built.
+
+A product that is used, current or upgradable by a routine bump, and whose vision holds is silent: record `keep` in Notes with the date. An end-of-life runtime that a routine upgrade clears is a section 3 matter or an ordinary task, not a row here.
+
+Only a freeze, a retirement or a dropped part becomes a row:
+
+- **Freeze** a Continue product that is no longer used, or whose vision no longer holds.
+- **Retire** a product, Freeze or Continue, with no use in two consecutive quarterly runs.
+- **Drop a part**: a module, connector or dependency that is past end of life with no maintained replacement, or unused while the product is.
+
+Each row names the product, its goals.md line, the evidence for each of the three checks, and the recommendation (freeze, retire or drop) with a reason, and says what keeping it would cost. Skip leaves the product as it is; Later waits one quarter.
+
+Apply files an ordinary task in the product's project; a retirement goes to the first mate as a direction, since the goals page's Retire list and roadmap own it.
+
+## 6. The card
+
+Collect the rows of sections 1 to 5 and the rows waiting in Notes. Put them on one decision card, one question per row: the row, its evidence, the recommendation and reason, and the options Apply, Skip and Later. Title it Freshness with the date.
+
+- Cap: at most 8 rows (the most an automation card shows at once). Order: security first, then product rows on a quarterly first Monday, then rows tied to a goals.md line, then oldest first. Rows past the cap wait in Notes, oldest first, and lead their group next week.
+- On the first Monday of a month the rules rows (at most 3) count inside the cap; on a quarterly one the product rows come first and the rules rows take what is left.
 - Open the card with one sentence: how many rows, and whether any is security.
 - No rows at all: send nothing, no card and no note.
 
 For each answered row: Apply files an ordinary task in its project with the row as its goal, or goes to the first mate when it is a direction. Skip records nothing more. Later returns the row to Notes with the date, once; a row that waited twice is dropped.
 
-## 6. Notes
+## 7. Notes
 
-Before ending, write to Notes: the run date; the rows put on the card and the captain's answers when known; the rows waiting, oldest first, each with the date it first waited; the sources read for section 2; and one line on the run's cost (candidates read, pull requests listed, tasks inspected, rough tokens). Never record secrets or transcript text.
+Before ending, write to Notes: the run date; the rows put on the card and the captain's answers when known; the rows waiting, oldest first, each with the date it first waited; the sources read for section 2; for section 5, each product checked with its verdict (keep or the row) and the date; and one line on the run's cost (candidates read, pull requests listed, tasks inspected, rough tokens). Never record secrets or transcript text.
