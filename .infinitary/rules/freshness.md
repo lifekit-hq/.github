@@ -70,7 +70,11 @@ List the open Dependabot pull requests in every kept repository: the Continue an
 
 ## 4. Releases, weekly
 
-Read this week's release-read verdicts: the adopt, skip or later each core tool's release-read automation left in its Notes (none yet means skip this part), and Infinitary's own release notes since the last run. A row only when a change applies to a goals.md line or to a kept repository; a patch release with nothing to adopt is silent. Each row names the release, what it changes for us, and adopt, skip or later with the reason.
+Read this week's release-read verdicts. A core tool's release-read automation starts a read-only task titled `<Tool> release read: <tag>`, such as `Claude Code release read: v2.1.354`, and that task's report carries the verdict. Read the report, not that rule's Notes: a rule's Notes reach only its own crewmates.
+
+Use the tasks tool on every project: list the closed tasks matching `release read:`, keep those whose title has that form (the search also matches goals) and that closed since the last run, and read each one's report by key. Its first line is `Verdict: adopt, skip or later - <reason>`; the rest says what changes for us and where, and any choice only Denys makes. None means skip this part.
+
+Also read Infinitary's own release notes since the last run. A row only when a change applies to a goals.md line or to a kept repository; a patch release with nothing to adopt is silent. Each row names the release, what it changes for us, and adopt, skip or later with the reason.
 
 ## 5. Products, quarterly
 
