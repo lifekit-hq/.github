@@ -1,9 +1,11 @@
 # Repository gold standard
 
-Version 7. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 8.0.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 6, which
-did not require a title prefix on Dependabot's pull requests; version 7 adds it to G4. Version 6
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 7, which
+let callers pin the major tag; version 8 has them pin an exact release tag and makes a new item
+warn for one release before it fails. Version 7 had added to G4 the title prefix on Dependabot's
+pull requests. Version 6
 had added Dependabot alerts and security updates in public repositories. Version 5 had added G4's
 grouping and merge rule to version 4, which had replaced version 3,
 which wrote every rule in its own words.
@@ -94,9 +96,9 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       *review*
 - [ ] **G2** Every pull request runs lint with zero warnings, a format check, the tests and a
       build of every shipped artifact. No soft-fail steps. *review*
-- [ ] **G3** Shared jobs come from lifekit-hq/.github, pinned to the standard's version tag:
+- [ ] **G3** Shared jobs come from lifekit-hq/.github, pinned to an exact release tag of the standard (`v8.0.0`):
       `standard.yml` and `secrets-scan.yml` (full history) on every pull request; in public
-      repositories, `health.yml` on `main` and weekly. *check*
+      repositories, `health.yml` on `main` and weekly. *check* (an exact tag passes; the major tag of version 7 warns in version 8 and fails from version 9)
 - [ ] **G4** Installs are frozen to the lockfile. Dependabot waits 7 days before proposing a
       version (security updates skip the wait). Dependabot groups each ecosystem's minor and patch
       updates into one pull request; a major stays its own pull request, except that packages
@@ -202,11 +204,22 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   Item ids do not change, so D1 and C1 are retired, not reused. It adds `health.yml`.
 - A repository meets version 4 once its README follows A2, its community profile is at 100%, its
   Scorecard score meets the threshold and it calls `health.yml`.
-- Each amendment that changes a rule raises the version: a new major tag (`v7` after this version) on the shared
-  workflows, with the `standard-ref` defaults of `standard.yml`, `health.yml` and `dependabot-auto-merge.yml` bumped to it in the
-  same change.
-  Dependabot proposes the new tag in every repository, and that pull request fails until the
-  repository meets the new items. A fix that changes no rule moves the current major tag.
+- Version 8 changes how releases are cut. Every release gets its own exact tag, a fix included:
+  `v8.0.0`, then `v8.0.1` for a fix that changes no rule. Callers pin that exact tag and
+  Dependabot proposes each new one, so a fix reaches a repository through a pull request that
+  runs its CI first; no tag moves after it is cut. G3 holds it: an exact tag passes, the major
+  tag warns in version 8 and fails from version 9. It replaces the rule that a fix moves the
+  current major tag, which put a fix into every repository at once.
+- A new item warns in the release that adds it and fails from the next. The warning names the
+  item and the release it starts failing in. `standard/check.sh` holds a new item behind
+  `add_new`, which warns; the next release changes the call to `add`.
+- Each amendment that changes a rule raises the version: a new major release (`v9.0.0` after this
+  version) on the shared workflows, with the `standard-ref` defaults of `standard.yml`, `health.yml` and
+  `dependabot-auto-merge.yml` bumped to its exact tag in the same change. Dependabot proposes the
+  new tag in every repository. That pull request passes while the new items only warn, and fails
+  from the release after, so each repository has a release to meet them.
+- A release that changes no rule raises the patch (`v8.0.1`) and bumps the same `standard-ref`
+  defaults.
 - Waivers are inputs to `standard.yml` and `health.yml` in the repository's own CI, each with
   its reason; the check prints them on every run.
 - A1 and A9 hold for public repositories. A private one does not call `health.yml`: GitHub keeps no

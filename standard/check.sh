@@ -29,9 +29,13 @@ yq=${YQ:-yq}
 cd "$root"
 
 violations=$(mktemp)
-trap 'rm -f "$violations"' EXIT
+warnings=$(mktemp)
+trap 'rm -f "$violations" "$warnings"' EXIT
 
 add() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >>"$violations"; }
+# A rule new in this release warns here. The next release changes its call to add, so it fails
+# from then on (REPO-STANDARD.md, Adoption).
+add_new() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >>"$warnings"; }
 
 # shellcheck source=standard/waivers.sh
 source "$here/waivers.sh"
@@ -97,8 +101,10 @@ fi
 # --- workflow-wide items ---
 wf=.github/workflows
 shared='lifekit-hq/\.github/\.github/workflows'
-# The major only: the tag moves for a rule-free fix and a new major carries each rule change (AGENTS.md).
-tag='v[0-9]+'
+# An exact release tag: every release, a fix included, gets its own (AGENTS.md).
+tag='v[0-9]+\.[0-9]+\.[0-9]+'
+# The major tag of version 7 and before; it stays accepted by C2 and warns in G3 for one release.
+major_tag='v[0-9]+'
 shopt -s nullglob
 workflows=("$wf"/*.yml "$wf"/*.yaml)
 shopt -u nullglob
@@ -109,8 +115,8 @@ calls() { # calls <workflow-file-name>: every caller line for one shared workflo
 
 # C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
 for name in release-please.yml weekly-release.yml; do
-  if ! calls "$name" | grep -qE "@$tag([[:space:]]|\$)"; then
-    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v7); a repository that ships no release waives C2 with a reason"
+  if ! calls "$name" | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v8.0.0); a repository that ships no release waives C2 with a reason"
   fi
 done
 
@@ -119,14 +125,16 @@ if ((${#workflows[@]})); then
   while IFS=: read -r file line text; do
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
-    if ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v7 (not an exact tag or a branch)"
+    if grep -qE "^$major_tag\$" <<<"$ref"; then
+      add_new G3 "$file" "G3:$line: shared workflow pinned to the major tag '$ref'; pin it to an exact release tag, such as v8.0.0. This warns in version 8 and fails from version 9"
+    elif ! grep -qE "^$tag\$" <<<"$ref"; then
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to an exact release tag, such as v8.0.0 (not a branch)"
     fi
   done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
-    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v7)"
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v8.0.0)"
   fi
 done
 # The trigger names under on:, in any of its three forms: a name, a list of names or a map keyed
@@ -142,7 +150,7 @@ if [[ "${PUBLIC:-false}" == true ]]; then
     if grep -qx push <<<"$triggers" && grep -qx schedule <<<"$triggers"; then health_runs=true; fi
   done
   if ! $health_runs; then
-    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v7)"
+    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v8.0.0)"
   fi
 fi
 
@@ -266,8 +274,8 @@ for file in "${workflows[@]}"; do
   [[ "$(basename "$file")" == deploy*.y*ml ]] && deploys=true
 done
 if $deploys; then
-  if ! calls smoke.yml | grep -qE "@$tag([[:space:]]|\$)"; then
-    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v7)"
+  if ! calls smoke.yml | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v8.0.0)"
   fi
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"
@@ -297,6 +305,9 @@ while IFS=$'\t' read -r item path msg; do
   echo "::error file=$path,title=$item::$msg"
   failed=1
 done <"$violations"
+while IFS=$'\t' read -r item path msg; do
+  [[ -z "${waived[$item]+x}" ]] && echo "::warning file=$path,title=$item (new)::$msg"
+done < <(sort -u "$warnings")
 for item in "${!waived[@]}"; do
   # The A items other than A2 are judged elsewhere (the title job, health.yml, review).
   if [[ -z "${hit[$item]+x}" && ( "$item" != A* || "$item" == A2 ) ]]; then

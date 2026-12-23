@@ -19,7 +19,7 @@ It points to public standards and states only the choices that are ours. Scope i
 
 ## Install
 
-A repository calls the shared workflows, pinned to the standard's version tag:
+A repository calls the shared workflows, pinned to an exact release tag of the standard:
 
 ```yaml
 jobs:
@@ -27,11 +27,11 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: lifekit-hq/.github/.github/workflows/standard.yml@v7
+    uses: lifekit-hq/.github/.github/workflows/standard.yml@v8.0.0
   secrets-scan:
     permissions:
       contents: read
-    uses: lifekit-hq/.github/.github/workflows/secrets-scan.yml@v7
+    uses: lifekit-hq/.github/.github/workflows/secrets-scan.yml@v8.0.0
     with:
       mode: git
 ```
@@ -59,8 +59,8 @@ The check and its self-test run locally with the commands in [AGENTS.md](AGENTS.
 ## How the standard propagates
 
 1. `REPO-STANDARD.md` here is the single source; it never forks silently.
-2. Each kept repository calls `standard.yml` and `secrets-scan.yml`, a public one `health.yml`, and one with Dependabot `dependabot-auto-merge.yml`, pinned to the standard's version tag (`v7`).
-3. An amendment that changes a rule is a new major tag (`v7` after this version). Dependabot proposes it in every repository, and that pull request fails until the repository meets the new items, so each amendment re-audits every repository by itself. A fix that changes no rule moves the current major tag.
+2. Each kept repository calls `standard.yml` and `secrets-scan.yml`, a public one `health.yml`, and one with Dependabot `dependabot-auto-merge.yml`, pinned to an exact release tag of the standard (`v8.0.0`).
+3. An amendment that changes a rule is a new major release (`v9.0.0` after this version). A release that changes no rule is a patch (`v8.0.1`). Every release gets its own exact tag and no tag moves. Dependabot proposes each one in every repository. A new item only warns in the release that adds it and fails from the next, so each amendment re-audits every repository without turning them all red at once.
 4. A repository that genuinely differs passes a waiver to the workflow, with a reason. Every run prints every waiver; nothing is skipped silently.
 
 ## Status
