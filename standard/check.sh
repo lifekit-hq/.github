@@ -110,7 +110,7 @@ calls() { # calls <workflow-file-name>: every caller line for one shared workflo
 # C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
 for name in release-please.yml weekly-release.yml; do
   if ! calls "$name" | grep -qE "@$tag([[:space:]]|\$)"; then
-    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v6); a repository that ships no release waives C2 with a reason"
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v7); a repository that ships no release waives C2 with a reason"
   fi
 done
 
@@ -120,13 +120,13 @@ if ((${#workflows[@]})); then
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
     if ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v6 (not an exact tag or a branch)"
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to the major version tag, such as v7 (not an exact tag or a branch)"
     fi
   done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
-    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v6)"
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v7)"
   fi
 done
 # The trigger names under on:, in any of its three forms: a name, a list of names or a map keyed
@@ -142,12 +142,12 @@ if [[ "${PUBLIC:-false}" == true ]]; then
     if grep -qx push <<<"$triggers" && grep -qx schedule <<<"$triggers"; then health_runs=true; fi
   done
   if ! $health_runs; then
-    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v6)"
+    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v7)"
   fi
 fi
 
-# G4: a version Dependabot proposes is at least 7 days old, and each ecosystem groups its minor and
-# patch updates (the merge rule itself, dependabot-auto-merge.yml, stays in review). In a public repository Scorecard
+# G4: a version Dependabot proposes is at least 7 days old, each ecosystem groups its minor and
+# patch updates and titles its pull requests with a conventional commit prefix (the merge rule itself, dependabot-auto-merge.yml, stays in review). In a public repository Scorecard
 # judges whether Dependabot watches it and whether dependencies are pinned (A9); a private
 # repository never runs Scorecard, so version 3's two checks stay for it: Dependabot watches every
 # ecosystem, GitHub Actions included, and installs are frozen to the lockfile. A global or
@@ -170,6 +170,17 @@ else
   if (( groups < ecosystems )); then
     add G4 "$dependabot" "G4: $ecosystems ecosystems but $groups groups blocks; each needs a group that gathers its minor and patch updates into one pull request"
   fi
+  # Dependabot titles a pull request "Bump x from 1 to 2", which the A5 title check rejects; a
+  # commit-message prefix makes it "chore(deps): bump ..." (Dependabot adds the colon itself).
+  prefixes=$(grep -cE '^[[:space:]]+prefix:' "$dependabot" || true)
+  if (( prefixes < ecosystems )); then
+    add G4 "$dependabot" "G4: $ecosystems ecosystems but $prefixes commit-message prefixes; each needs commit-message: prefix: \"chore(deps)\" so its pull request title passes A5"
+  fi
+  while IFS= read -r prefix; do
+    if ! [[ "$prefix" =~ ^(feat|fix|perf|refactor|docs|chore|test|ci|build|revert|style)(\([a-z0-9-]+\))?!?$ ]]; then
+      add G4 "$dependabot" "G4: commit-message prefix '$prefix' is not a conventional commit type; use chore(deps)"
+    fi
+  done < <(grep -E '^[[:space:]]+prefix(-development)?:' "$dependabot" | sed -E 's/^[^:]*:[[:space:]]*//; s/[[:space:]]+#.*$//; s/^["'"'"']//; s/["'"'"']$//' || true)
   if $private && ! grep -qE 'package-ecosystem:[[:space:]]*"?github-actions' "$dependabot"; then
     add G4 "$dependabot" "G4: Dependabot does not watch github-actions"
   fi
@@ -256,7 +267,7 @@ for file in "${workflows[@]}"; do
 done
 if $deploys; then
   if ! calls smoke.yml | grep -qE "@$tag([[:space:]]|\$)"; then
-    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v6)"
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v7)"
   fi
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"

@@ -95,6 +95,14 @@ mutate G4-ecosystem-without-group G4 "python3 - <<'P'
 s=open('.github/dependabot.yml').read()
 open('.github/dependabot.yml','w').write(s[:s.rindex('    groups:')])
 P"
+# G4: a Dependabot title such as "Bump x from 1 to 2" fails A5, so each ecosystem prefixes it (v7).
+mutate G4-ecosystem-without-title-prefix G4 "python3 - <<'P'
+s=open('.github/dependabot.yml').read()
+i=s.rindex('    commit-message:')
+open('.github/dependabot.yml','w').write(s[:i]+s[s.index('    schedule:',i):])
+P"
+mutate G4-title-prefix-not-a-commit-type G4 "sed -i '0,/prefix: \"chore(deps)\"/s//prefix: \"Bump\"/' .github/dependabot.yml"
+mutate G4-title-prefix-with-scope-passes "" "sed -i 's/prefix: \"chore(deps)\"/prefix: \"build(deps-dev)\"/' .github/dependabot.yml"
 mutate G4-short-cooldown G4 "sed -i '0,/default-days: 7/s//default-days: 3/' .github/dependabot.yml"
 # G4's Dependabot presence and frozen installs: version 4 leaves them to Scorecard in a public
 # repository (A9), and keeps them for a private one, which never runs Scorecard.
@@ -115,8 +123,8 @@ mutate G4-docker-non-hub-image-ignored-passes "" "$g4_docker_images; printf '   
 mutate G4-docker-registry-glob-ignore-passes "" "$g4_docker_images; printf '    ignore:\n      - dependency-name: \"ghcr.io/*\"\n' >> .github/dependabot.yml"
 mutate G4-docker-variable-image-passes "" 'mkdir -p docker; printf "ARG BASE=ghcr.io/x/y\nFROM \${BASE}\n" > docker/Dockerfile'
 mutate G4-docker-image-outside-entry-directory-passes "" 'mkdir -p other; printf "FROM mcr.microsoft.com/dotnet/sdk:9.0\n" > other/Dockerfile'
-mutate G4-compose-non-hub-image-unignored G4 "printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: \"ghcr.io/lifekit-hq/app:1\"\n  db:\n    image: postgres:17\n' > compose.yml"
-mutate G4-compose-non-hub-image-ignored-passes "" "printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n    ignore:\n      - dependency-name: ghcr.io/lifekit-hq/app\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: ghcr.io/lifekit-hq/app:1\n' > compose.yml"
+mutate G4-compose-non-hub-image-unignored G4 "printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    commit-message:\n      prefix: chore(deps)\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: \"ghcr.io/lifekit-hq/app:1\"\n  db:\n    image: postgres:17\n' > compose.yml"
+mutate G4-compose-non-hub-image-ignored-passes "" "printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    commit-message:\n      prefix: chore(deps)\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n    ignore:\n      - dependency-name: ghcr.io/lifekit-hq/app\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: ghcr.io/lifekit-hq/app:1\n' > compose.yml"
 mutate G4-unfrozen-npm G4 "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml"
 mutate G4-unfrozen-dockerfile-restore G4 "mkdir docker; printf 'FROM sdk\nRUN dotnet restore App.sln\n' > docker/Dockerfile; git init -q; git add -A"
 mutate G4-flag-order-throwaway-install-passes "" "echo '      - run: npm install --no-audit --no-save x' >> .github/workflows/ci.yml"
