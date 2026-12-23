@@ -1,10 +1,11 @@
 # Repository gold standard
 
-Version 6. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 7. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 5, which
-did not require Dependabot alerts and security updates in public repositories; version 6 adds both
-to G4. Version 5 had added G4's grouping and merge rule to version 4, which had replaced version 3,
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 6, which
+did not require a title prefix on Dependabot's pull requests; version 7 adds it to G4. Version 6
+had added Dependabot alerts and security updates in public repositories. Version 5 had added G4's
+grouping and merge rule to version 4, which had replaced version 3,
 which wrote every rule in its own words.
 
 This file is one layer of several. Rules that hold for all work live above it and are not
@@ -98,7 +99,11 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       repositories, `health.yml` on `main` and weekly. *check*
 - [ ] **G4** Installs are frozen to the lockfile. Dependabot waits 7 days before proposing a
       version (security updates skip the wait). Dependabot groups each ecosystem's minor and patch
-      updates into one pull request; a major stays its own pull request. A pull request whose
+      updates into one pull request; a major stays its own pull request, except that packages
+      which must move together (a family such as `@angular/*`) form one group across every update
+      type, listed before the catch-all group, so a family bump is one pull request. Each
+      ecosystem sets `commit-message: prefix: "chore(deps)"`, so Dependabot titles its pull request
+      `chore(deps): bump ...`, a subject A5 accepts. A pull request whose
       every update is a semver patch or minor merges on its own once the required checks pass,
       through GitHub's native auto-merge started by `dependabot-auto-merge.yml`, which signs in as
       the release bot app, never `GITHUB_TOKEN`, so the merge fires push workflows such as
@@ -109,7 +114,7 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       alerts and Dependabot security updates on (Settings > Advanced Security); they raise the
       security pull requests that skip the cooldown, and Scorecard reads neither. Dependabot's docker and docker-compose
       updaters read Docker Hub only, so an entry that tracks an image on another registry
-      (ghcr.io, mcr.microsoft.com) ignores it by `dependency-name`. *check* (cooldown, grouping,
+      (ghcr.io, mcr.microsoft.com) ignores it by `dependency-name`. *check* (cooldown, grouping, the title prefix,
       Dependabot alerts in a public repository and an unignored non-Docker Hub image, and in a private repository Dependabot's presence
       and frozen installs, which Scorecard never reads there; the merge rule, the allowlist and
       security updates, which a workflow's token cannot read, stay in review)
@@ -175,6 +180,12 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 7 adds to G4 the title prefix on each Dependabot ecosystem, held by `check`. A
+  repository meets it once every ecosystem in `.github/dependabot.yml` sets
+  `commit-message: prefix: "chore(deps)"`. Dependabot titles a pull request when it opens it, so one
+  already open as "Bump ..." keeps that title: comment `@dependabot recreate` on it after the
+  prefix is on the default branch. The pull request that moves a repository to v7 is itself such a
+  title, so a repository sets the prefix before it takes the tag.
 - Version 6 adds to G4 Dependabot alerts and security updates in public repositories. A
   repository meets it once both are on; its pull requests fail until alerts are, and a person
   confirms security updates in review.
@@ -191,7 +202,7 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   Item ids do not change, so D1 and C1 are retired, not reused. It adds `health.yml`.
 - A repository meets version 4 once its README follows A2, its community profile is at 100%, its
   Scorecard score meets the threshold and it calls `health.yml`.
-- Each amendment that changes a rule raises the version: a new major tag (`v6` after this version) on the shared
+- Each amendment that changes a rule raises the version: a new major tag (`v7` after this version) on the shared
   workflows, with the `standard-ref` defaults of `standard.yml`, `health.yml` and `dependabot-auto-merge.yml` bumped to it in the
   same change.
   Dependabot proposes the new tag in every repository, and that pull request fails until the

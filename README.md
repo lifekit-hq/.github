@@ -5,7 +5,7 @@ Org profile and shared community defaults
 This repository holds the repository gold standard, the shared workflows that check it and the
 organization's community defaults.
 
-Every kept repository in lifekit-hq and dsdevq meets [REPO-STANDARD.md](REPO-STANDARD.md), version 6.
+Every kept repository in lifekit-hq and dsdevq meets [REPO-STANDARD.md](REPO-STANDARD.md), version 7.
 It points to public standards and states only the choices that are ours. Scope is in [VISION.md](VISION.md).
 
 ## Table of Contents
@@ -27,11 +27,11 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: lifekit-hq/.github/.github/workflows/standard.yml@v6
+    uses: lifekit-hq/.github/.github/workflows/standard.yml@v7
   secrets-scan:
     permissions:
       contents: read
-    uses: lifekit-hq/.github/.github/workflows/secrets-scan.yml@v6
+    uses: lifekit-hq/.github/.github/workflows/secrets-scan.yml@v7
     with:
       mode: git
 ```
@@ -59,8 +59,8 @@ The check and its self-test run locally with the commands in [AGENTS.md](AGENTS.
 ## How the standard propagates
 
 1. `REPO-STANDARD.md` here is the single source; it never forks silently.
-2. Each kept repository calls `standard.yml` and `secrets-scan.yml`, a public one `health.yml`, and one with Dependabot `dependabot-auto-merge.yml`, pinned to the standard's version tag (`v6`).
-3. An amendment that changes a rule is a new major tag (`v6` after this version). Dependabot proposes it in every repository, and that pull request fails until the repository meets the new items, so each amendment re-audits every repository by itself. A fix that changes no rule moves the current major tag.
+2. Each kept repository calls `standard.yml` and `secrets-scan.yml`, a public one `health.yml`, and one with Dependabot `dependabot-auto-merge.yml`, pinned to the standard's version tag (`v7`).
+3. An amendment that changes a rule is a new major tag (`v7` after this version). Dependabot proposes it in every repository, and that pull request fails until the repository meets the new items, so each amendment re-audits every repository by itself. A fix that changes no rule moves the current major tag.
 4. A repository that genuinely differs passes a waiver to the workflow, with a reason. Every run prints every waiver; nothing is skipped silently.
 
 ## Status
