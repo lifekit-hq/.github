@@ -1,10 +1,11 @@
 # Repository gold standard
 
-Version 5. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 6. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 4, which
-had no grouping or merge rule in G4; version 5 adds both. Version 4 had replaced version 3, which
-wrote every rule in its own words.
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 5, which
+did not require Dependabot alerts and security updates in public repositories; version 6 adds both
+to G4. Version 5 had added G4's grouping and merge rule to version 4, which had replaced version 3,
+which wrote every rule in its own words.
 
 This file is one layer of several. Rules that hold for all work live above it and are not
 restated here: the agent platform's own rules (changes land through a reviewed pull request
@@ -104,12 +105,14 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       deploys. A 0.x minor counts as a major. A major gets the label `major` and waits for its
       per-repository task. A repository the Adoption register names, with its reason, passes
       `auto-merge: false`, which only labels, and a person merges its pull requests. Dependency
-      install scripts run only for packages on an allowlist. Dependabot's docker and docker-compose
+      install scripts run only for packages on an allowlist. A public repository has Dependabot
+      alerts and Dependabot security updates on (Settings > Advanced Security); they raise the
+      security pull requests that skip the cooldown, and Scorecard reads neither. Dependabot's docker and docker-compose
       updaters read Docker Hub only, so an entry that tracks an image on another registry
-      (ghcr.io, mcr.microsoft.com) ignores it by `dependency-name`. *check* (cooldown, grouping
-      and an unignored non-Docker Hub image, and in a private repository Dependabot's presence
-      and frozen installs, which Scorecard never reads there; the merge rule and the allowlist
-      stay in review)
+      (ghcr.io, mcr.microsoft.com) ignores it by `dependency-name`. *check* (cooldown, grouping,
+      Dependabot alerts in a public repository and an unignored non-Docker Hub image, and in a private repository Dependabot's presence
+      and frozen installs, which Scorecard never reads there; the merge rule, the allowlist and
+      security updates, which a workflow's token cannot read, stay in review)
 - [ ] **G5** A licence allowlist runs on every pull request; an ignored advisory carries a reason
       and a revisit condition. *review*
 - [ ] **G6** Every workflow that runs on `push` or `pull_request` carries the concurrency block;
@@ -172,6 +175,9 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 6 adds to G4 Dependabot alerts and security updates in public repositories. A
+  repository meets it once both are on; its pull requests fail until alerts are, and a person
+  confirms security updates in review.
 - Version 5 adds to G4 the grouping of minor and patch updates, held by `check`, and the merge rule
   through `dependabot-auto-merge.yml`, held in review. A repository meets it once each Dependabot
   ecosystem has a group for minor and patch updates and it calls the workflow with the app's ID

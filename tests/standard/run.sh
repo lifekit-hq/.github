@@ -59,9 +59,9 @@ mutate A2-usage-before-install A2 "sed -i 's/^## Install/## @@/; s/^## Usage/## 
 mutate A2-filled-template-passes "" 'cp "$here/../../templates/README.md" README.md'
 
 # G3: a public repository also calls health.yml, on push and on a schedule; a private one does not.
-mutate G3-public-with-health-passes "" 'true' PUBLIC=true
-mutate G3-public-without-health G3 'rm .github/workflows/repo-health.yml' PUBLIC=true
-mutate G3-public-health-not-scheduled G3 "sed -i '/schedule:/,+1d' .github/workflows/repo-health.yml" PUBLIC=true
+mutate G3-public-with-health-passes "" 'true' PUBLIC=true ALERTS=true
+mutate G3-public-without-health G3 'rm .github/workflows/repo-health.yml' PUBLIC=true ALERTS=true
+mutate G3-public-health-not-scheduled G3 "sed -i '/schedule:/,+1d' .github/workflows/repo-health.yml" PUBLIC=true ALERTS=true
 mutate G3-private-without-health-passes "" 'rm .github/workflows/repo-health.yml' PUBLIC=false
 
 mutate F1-extra-root-markdown F1 'echo "# notes" > DESIGN.md'
@@ -98,8 +98,12 @@ P"
 mutate G4-short-cooldown G4 "sed -i '0,/default-days: 7/s//default-days: 3/' .github/dependabot.yml"
 # G4's Dependabot presence and frozen installs: version 4 leaves them to Scorecard in a public
 # repository (A9), and keeps them for a private one, which never runs Scorecard.
-mutate G4-public-no-dependabot-passes "" 'rm .github/dependabot.yml' PUBLIC=true
-mutate G4-public-unfrozen-install-passes "" "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml" PUBLIC=true
+mutate G4-public-no-dependabot-passes "" 'rm .github/dependabot.yml' PUBLIC=true ALERTS=true
+mutate G4-public-unfrozen-install-passes "" "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml" PUBLIC=true ALERTS=true
+# G4: a public repository has Dependabot alerts on (v6); GitHub's reading arrives as ALERTS.
+mutate G4-public-alerts-off G4 'true' PUBLIC=true ALERTS=false
+mutate G4-public-alerts-unread G4 'true' PUBLIC=true
+mutate G4-private-alerts-off-passes "" 'true' PUBLIC=false ALERTS=false
 mutate G4-private-no-dependabot G4 'rm .github/dependabot.yml' PUBLIC=false
 mutate G4-private-no-github-actions-ecosystem G4 "sed -i 's/package-ecosystem: github-actions/package-ecosystem: npm/' .github/dependabot.yml" PUBLIC=false
 # G4: Dependabot's docker updaters read Docker Hub only, so a docker or docker-compose entry
