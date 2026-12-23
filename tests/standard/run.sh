@@ -130,7 +130,16 @@ mutate G4-unfrozen-dockerfile-restore G4 "mkdir docker; printf 'FROM sdk\nRUN do
 mutate G4-flag-order-throwaway-install-passes "" "echo '      - run: npm install --no-audit --no-save x' >> .github/workflows/ci.yml"
 mutate G4-throwaway-npm-install-passes "" "echo '      - run: npm i --no-save --no-audit @playwright/test@1.62.1' >> .github/workflows/ci.yml"
 mutate G4-unlocked-dotnet-restore G4 "sed -i 's/ --locked-mode//' .github/workflows/ci.yml"
-mutate G3-exact-tag-pin G3 "sed -i 's#standard.yml@v2#standard.yml@v2.0.0#' .github/workflows/ci.yml"
+# Version 8: an exact release tag is the pin; the major tag warns for one release and fails from version 9.
+# Intent: a new item warns for one release before it fails (SCR-412 fix 2). The passing fixture pins majors.
+run G3-major-tag-pin-warns-and-passes "$here/fixtures/pass" ""
+if grep -q '^::warning file=.github/workflows/ci.yml,title=G3 (new)::.*major tag' <<<"$LAST_OUT"; then
+  echo "ok   G3 major-tag pin prints its warning"
+else
+  echo "FAIL G3 major-tag pin printed no warning"; fails=$((fails + 1))
+fi
+mutate G3-exact-tag-pin-passes "" "sed -i 's#standard.yml@v2#standard.yml@v2.0.0#' .github/workflows/ci.yml"
+mutate G3-branch-ref-with-exact-tag G3 "sed -i 's#standard.yml@v2#standard.yml@v2.0.0#; s#secrets-scan.yml@v2#secrets-scan.yml@main#' .github/workflows/ci.yml"
 mutate P3-held-once-vision-is "" "rm VISION.md .infinitary/settings.json; sed -i 's/ See \\[VISION.md\\](VISION.md)\\.//' AGENTS.md" WAIVERS="F4: adopting step by step"
 mutate G6-no-concurrency G6 "python3 - <<'P'
 s=open('.github/workflows/ci.yml').read()
@@ -224,7 +233,7 @@ verdict A9-threshold-must-be-a-number 1 "is not a number from 0 to 10" score "$r
 WAIVERS="A9: advisories wait on upstream" verdict A9-waiver-holds-and-prints 0 "waived A9:" score "$readings/scorecard-basket.json" 6.0
 
 # Each shared workflow's standard-ref default is its own major, bumped with each new major (AGENTS.md).
-version=$(sed -n 's/^Version \([0-9][0-9]*\)\..*/\1/p' "$here/../../REPO-STANDARD.md" | head -1)
+version=$(sed -n 's/^Version \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\. .*/\1/p' "$here/../../REPO-STANDARD.md" | head -1)
 # Every workflow that declares the input is checked, so a new one cannot miss a bump.
 for path in "$here"/../../.github/workflows/*.yml; do
   workflow=$(basename "$path")

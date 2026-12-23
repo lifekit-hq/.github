@@ -31,7 +31,7 @@ name: Health (reusable)
 #         id-token: write
 #         issues: read
 #         pull-requests: read
-#       uses: lifekit-hq/.github/.github/workflows/health.yml@v7
+#       uses: lifekit-hq/.github/.github/workflows/health.yml@v8.0.0
 
 on:
   workflow_call:
@@ -47,10 +47,10 @@ on:
         type: string
         default: ""
       standard-ref:
-        description: "The tag whose scripts to run. Callers leave it unset: the default is this workflow's own major. It exists so this repository can run the commit under test."
+        description: "The tag whose scripts to run. Callers leave it unset: the default is this workflow's own exact release tag. It exists so this repository can run the commit under test."
         required: false
         type: string
-        default: "v7"
+        default: "v8.0.0"
 
 permissions: {}
 
