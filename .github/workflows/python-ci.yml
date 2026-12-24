@@ -16,10 +16,10 @@ on:
         type: string
         default: "3.12"
       runner:
-        description: "JSON runs-on value, e.g. \"ubuntu-latest\" or [\"self-hosted\", \"linux\"]"
+        description: "JSON runs-on value, e.g. \"ubuntu-24.04\" or [\"self-hosted\", \"linux\"]"
         required: false
         type: string
-        default: '"ubuntu-latest"'
+        default: '"ubuntu-24.04"'
       cache-key-files:
         description: "Glob(s) hashFiles uses to key the self-hosted venv cache"
         required: false

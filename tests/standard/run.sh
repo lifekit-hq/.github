@@ -130,7 +130,7 @@ mutate G4-unfrozen-dockerfile-restore G4 "mkdir docker; printf 'FROM sdk\nRUN do
 mutate G4-flag-order-throwaway-install-passes "" "echo '      - run: npm install --no-audit --no-save x' >> .github/workflows/ci.yml"
 mutate G4-throwaway-npm-install-passes "" "echo '      - run: npm i --no-save --no-audit @playwright/test@1.62.1' >> .github/workflows/ci.yml"
 mutate G4-unlocked-dotnet-restore G4 "sed -i 's/ --locked-mode//' .github/workflows/ci.yml"
-# Version 8: an exact release tag is the pin; the major tag warns for one release and fails from version 9.
+# Version 8: an exact release tag is the pin; the major tag warns through version 9 and fails from version 10.
 # Intent: a new item warns for one release before it fails (SCR-412 fix 2). The passing fixture pins majors.
 run G3-major-tag-pin-warns-and-passes "$here/fixtures/pass" ""
 if grep -q '^::warning file=.github/workflows/ci.yml,title=G3 (new)::.*major tag' <<<"$LAST_OUT"; then
