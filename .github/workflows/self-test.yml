@@ -61,7 +61,7 @@ jobs:
   # expects exactly that item to fail (tests/standard/run.sh).
   standard-fixtures:
     name: standard fixtures pass and fail as expected
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read

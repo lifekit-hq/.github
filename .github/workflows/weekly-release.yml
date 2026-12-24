@@ -19,10 +19,10 @@ on:
         required: true
         type: string
       runner:
-        description: "JSON runs-on value, e.g. \"ubuntu-latest\" or [\"self-hosted\", \"linux\"]"
+        description: "JSON runs-on value, e.g. \"ubuntu-24.04\" or [\"self-hosted\", \"linux\"]"
         required: false
         type: string
-        default: '"ubuntu-latest"'
+        default: '"ubuntu-24.04"'
     secrets:
       app-private-key:
         required: true

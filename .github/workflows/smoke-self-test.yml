@@ -26,7 +26,7 @@ permissions: {}
 jobs:
   failed-smoke-uploads-no-secret:
     name: a failed smoke keeps no smoke secret for upload
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read

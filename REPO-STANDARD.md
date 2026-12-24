@@ -1,9 +1,10 @@
 # Repository gold standard
 
-Version 8.0.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.0.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 7, which
-let callers pin the major tag; version 8 has them pin an exact release tag and makes a new item
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 8, which
+added a rule on the test environment (G8). Version 8 had replaced version 7, which
+let callers pin the major tag; it has them pin an exact release tag and makes a new item
 warn for one release before it fails. Version 7 had added to G4 the title prefix on Dependabot's
 pull requests. Version 6
 had added Dependabot alerts and security updates in public repositories. Version 5 had added G4's
@@ -96,9 +97,9 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       *review*
 - [ ] **G2** Every pull request runs lint with zero warnings, a format check, the tests and a
       build of every shipped artifact. No soft-fail steps. *review*
-- [ ] **G3** Shared jobs come from lifekit-hq/.github, pinned to an exact release tag of the standard (`v8.0.0`):
+- [ ] **G3** Shared jobs come from lifekit-hq/.github, pinned to an exact release tag of the standard (`v9.0.0`):
       `standard.yml` and `secrets-scan.yml` (full history) on every pull request; in public
-      repositories, `health.yml` on `main` and weekly. *check* (an exact tag passes; the major tag of version 7 warns in version 8 and fails from version 9)
+      repositories, `health.yml` on `main` and weekly. *check* (an exact tag passes; the major tag of version 7 warns in versions 8 and 9 and fails from version 10)
 - [ ] **G4** Installs are frozen to the lockfile. Dependabot waits 7 days before proposing a
       version (security updates skip the wait). Dependabot groups each ecosystem's minor and patch
       updates into one pull request; a major stays its own pull request, except that packages
@@ -127,6 +128,15 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       private caller passes its runner labels as an input. *check* (concurrency)
 - [ ] **G7** Docker builds copy manifests before sources, never rely on cache-mount contents
       across `RUN` steps, and write the build cache from `main` only. *review*
+- [ ] **G8** A test controls what it reads from its environment, so a run on a clean runner
+      and a run on a laptop agree. Time comes from one injected clock, never the real one (a
+      fixed clock in a test, the system clock only where the app starts). A test that needs
+      Docker, a fixed port or a network service starts it itself on a free port, or skips with a
+      stated reason when the service is absent (`skip: needs Docker`), and never fails for it.
+      A skipped test names its reason in the report, and a CI job that must run it fails when
+      it skipped. Every CI job names its runner image by version (`ubuntu-24.04`), never
+      `ubuntu-latest`, so an image change arrives as a pull request. *review* (a new item
+      raises no warning in version 9; a check may follow once the review shows a stable shape)
 
 ## 7. Code
 
@@ -182,6 +192,11 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9 adds G8, the test environment: one injected clock, a skip with a reason where Docker
+  or another service is absent, and runners pinned by version. It is held in review, so no repository
+  turns red; a repository meets it by reading its tests and workflows against the item. It also
+  moves the end of G3's warning for the major tag from version 9 to version 10, because version 9
+  changes a rule other than G3.
 - Version 7 adds to G4 the title prefix on each Dependabot ecosystem, held by `check`. A
   repository meets it once every ecosystem in `.github/dependabot.yml` sets
   `commit-message: prefix: "chore(deps)"`. Dependabot titles a pull request when it opens it, so one
@@ -208,17 +223,17 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   `v8.0.0`, then `v8.0.1` for a fix that changes no rule. Callers pin that exact tag and
   Dependabot proposes each new one, so a fix reaches a repository through a pull request that
   runs its CI first; no tag moves after it is cut. G3 holds it: an exact tag passes, the major
-  tag warns in version 8 and fails from version 9. It replaces the rule that a fix moves the
+  tag warns in versions 8 and 9 and fails from version 10. It replaces the rule that a fix moves the
   current major tag, which put a fix into every repository at once.
 - A new item warns in the release that adds it and fails from the next. The warning names the
   item and the release it starts failing in. `standard/check.sh` holds a new item behind
   `add_new`, which warns; the next release changes the call to `add`.
-- Each amendment that changes a rule raises the version: a new major release (`v9.0.0` after this
+- Each amendment that changes a rule raises the version: a new major release (`v10.0.0` after this
   version) on the shared workflows, with the `standard-ref` defaults of `standard.yml`, `health.yml` and
   `dependabot-auto-merge.yml` bumped to its exact tag in the same change. Dependabot proposes the
   new tag in every repository. That pull request passes while the new items only warn, and fails
   from the release after, so each repository has a release to meet them.
-- A release that changes no rule raises the patch (`v8.0.1`) and bumps the same `standard-ref`
+- A release that changes no rule raises the patch (`v9.0.1`) and bumps the same `standard-ref`
   defaults.
 - Waivers are inputs to `standard.yml` and `health.yml` in the repository's own CI, each with
   its reason; the check prints them on every run.
