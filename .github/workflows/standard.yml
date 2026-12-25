@@ -19,7 +19,7 @@ name: Standard (reusable)
 #     permissions:
 #       contents: read
 #       pull-requests: read
-#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v9.0.2
+#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v9.1.0
 #     with:
 #       ui: true   # a repository with a user interface (section 9)
 #       waivers: |
@@ -47,7 +47,12 @@ on:
         description: "The tag whose rules to run. Callers leave it unset: the default is this workflow's own exact release tag, bumped in the same change that cuts a release. It exists so the self-test can run the commit under test."
         required: false
         type: string
-        default: "v9.0.2"
+        default: "v9.1.0"
+      publishes:
+        description: "True for a repository others install from, such as lifekit-common's packages or these shared workflows: the title job then holds A6's cap on majors (standard/major-cap.sh)."
+        required: false
+        type: boolean
+        default: false
       runner:
         description: "JSON runs-on value, e.g. \"ubuntu-24.04\" or [\"self-hosted\", \"linux\"]"
         required: false
@@ -115,6 +120,7 @@ jobs:
     runs-on: ${{ fromJSON(inputs.runner) }}
     timeout-minutes: 2
     permissions:
+      contents: read
       pull-requests: read
     steps:
       - name: Waiver
@@ -138,3 +144,32 @@ jobs:
             revert
             style
           requireScope: false
+
+      # A6: a repository others install from ships at most one major per cap window, counted from
+      # its newest vN.0.0 tag. The tag dates are read through the API so the job needs no clone.
+      - uses: actions/checkout@v7
+        if: ${{ inputs.publishes }}
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          sparse-checkout: standard/major-cap.sh
+          persist-credentials: false
+      - name: Cap on majors (A6)
+        if: ${{ inputs.publishes }}
+        env:
+          PUBLISHES: ${{ inputs.publishes }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          STANDARD_REF: ${{ inputs.standard-ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # An annotated tag carries its own date; a lightweight one has its commit's.
+          # The $ names are GraphQL variables, not the shell's.
+          # shellcheck disable=SC2016
+          TAGS=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" \
+            -f query='query($owner: String!, $name: String!, $endCursor: String) { repository(owner: $owner, name: $name) { refs(refPrefix: "refs/tags/", first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { name target { ... on Commit { committedDate } ... on Tag { tagger { date } target { ... on Commit { committedDate } } } } } } } }' \
+            --jq '.data.repository.refs.nodes[] | "\(.name) \(.target.tagger.date // .target.committedDate // .target.target.committedDate)"')
+          export TAGS
+          .standard/standard/major-cap.sh

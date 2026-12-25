@@ -38,7 +38,7 @@ on:
         description: "Tag of lifekit-hq/.github the decision script is read from; leave unset"
         required: false
         type: string
-        default: "v9.0.2"
+        default: "v9.1.0"
     secrets:
       app-private-key:
         required: true
