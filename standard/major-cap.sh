@@ -8,6 +8,10 @@
 # Environment:
 #   PUBLISHES    true when the repository declares it publishes for others; anything else exits 0
 #   TITLE, BODY  the pull request's title and body
+#   MESSAGE      instead of TITLE and BODY, the message of the commit that will land on the
+#                default branch (a merge group's head commit): its first line is the title and
+#                the rest the body. A squash merge can set this message at merge time, which
+#                no check on the pull request reads.
 #   TAGS         one "<tag> <ISO 8601 date>" per line, the date of each tag (an annotated tag's
 #                own date, else its commit's). Unset, the script reads them from GitHub with gh
 #                (REPO is owner/name, GH_TOKEN signs in), and only once the change is a major,
@@ -22,8 +26,13 @@ set -euo pipefail
 
 [[ "${PUBLISHES:-false}" == true ]] || exit 0
 
-title=${TITLE:-}
-body=${BODY:-}
+if [[ -n "${MESSAGE:-}" ]]; then
+  title=${MESSAGE%%$'\n'*}
+  body=${MESSAGE#"$title"}
+else
+  title=${TITLE:-}
+  body=${BODY:-}
+fi
 cap_days=${CAP_DAYS:-90}
 now=$(date -u -d "${NOW:-now}" +%s)
 

@@ -4,7 +4,7 @@ name: Standard (reusable)
 # repository: A2 README sections, A5 pull request title, F1-F5 files, P3 settings, C2 release
 # workflows, G3 shared calls by version tag, G4 Dependabot cooldown, grouping and alerts, G6 concurrency, K3 file
 # size, S2 smoke job, T1 copies of shared tooling, U3 design context of user-interface
-# repositories, A6's cap on majors (standard/major-cap.sh, for a repository that sets publishes) and A9's
+# repositories, A6's cap on majors (standard/major-cap.sh, for a repository that sets publishes, on the pull request and on a merge group's commit) and A9's
 # Dangerous-Workflow finding added by a pull request (standard/dangerous-workflow.sh). A1 and A9's score are health.yml's.
 #
 # Callers pin this workflow to the standard's version tag; Dependabot proposes the next tag,
@@ -20,7 +20,7 @@ name: Standard (reusable)
 #     permissions:
 #       contents: read
 #       pull-requests: read
-#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v9.2.0
+#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v9.3.0
 #     with:
 #       ui: true   # a repository with a user interface (section 9)
 #       waivers: |
@@ -48,7 +48,7 @@ on:
         description: "The tag whose rules to run. Callers leave it unset: the default is this workflow's own exact release tag, bumped in the same change that cuts a release. It exists so the self-test can run the commit under test."
         required: false
         type: string
-        default: "v9.2.0"
+        default: "v9.3.0"
       publishes:
         description: "True for a repository others install from, such as lifekit-common's packages or these shared workflows: the title job then holds A6's cap on majors (standard/major-cap.sh)."
         required: false
@@ -161,6 +161,31 @@ jobs:
           PUBLISHES: ${{ inputs.publishes }}
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: .standard/standard/major-cap.sh
+
+  # A6 on what lands: a squash merge can set its own message, which no pull request check reads, so
+  # a repository with a merge queue runs the cap on the merge group's commit and the queue refuses it.
+  # Callers add the merge_group trigger and require this check by name ("standard / major cap on landing (A6)").
+  landing-major-cap:
+    name: major cap on landing (A6)
+    if: github.event_name == 'merge_group' && inputs.publishes
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          persist-credentials: false
+      - name: Cap on majors (A6)
+        env:
+          PUBLISHES: ${{ inputs.publishes }}
+          MESSAGE: ${{ github.event.merge_group.head_commit.message }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: .standard/standard/major-cap.sh

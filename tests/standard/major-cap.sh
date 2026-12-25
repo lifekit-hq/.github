@@ -42,6 +42,13 @@ case_ outside-the-cap-passes pass NOW=2027-03-25T00:00:00Z
 case_ no-major-tag-passes pass TAGS=$'v0.2.0 2026-12-20T10:00:00Z\nv0.3.1 2026-12-22T10:00:00Z'
 case_ newest-major-counts-not-patch pass NOW=2027-03-25T00:00:00Z TAGS="$tags"$'\nv9.0.3 2027-03-20T00:00:00Z'
 case_ lowercase-footer-is-not-a-major pass TITLE='feat(rules): add a rule' BODY='Breaking change: none'
+# What lands: a merge queue's commit message, whatever the pull request's title said (lifekit-common PR 490
+# landed under a message the merge itself set).
+case_ landing-title-bang-fails fail TITLE= MESSAGE=$'feat(rules)!: drop a rule (#490)\n\nWhy.'
+case_ landing-footer-fails fail TITLE= MESSAGE=$'feat(rules): drop a rule (#490)\n\n* a\n\nBREAKING CHANGE: a rule is gone'
+case_ landing-message-beats-a-clean-title fail TITLE='feat(rules): add a rule' MESSAGE=$'feat(rules)!: drop a rule (#490)'
+case_ landing-minor-passes pass TITLE='feat(rules)!: drop a rule' MESSAGE=$'feat(rules): add a rule (#490)\n\nBody.'
+case_ landing-first-line-footer-is-not-a-footer pass TITLE= MESSAGE='BREAKING CHANGE: oops'
 case_ not-publishing-passes pass PUBLISHES=false
 
 ((fails == 0)) || { echo "$fails failed"; exit 1; }

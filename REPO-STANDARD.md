@@ -1,9 +1,9 @@
 # Repository gold standard
 
-Version 9.2.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.3.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.1.0, which
-added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.2.0, which
+added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
 warn for one release before it fails. Version 7 had added to G4 the title prefix on Dependabot's
 pull requests. Version 6
@@ -41,7 +41,7 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
 | A3 | [choosealicense.com](https://choosealicense.com) and [SPDX](https://spdx.org/licenses/) identifiers | MIT, in `LICENSE` at the root, where GitHub detects its SPDX id. | health (A1) |
 | A4 | [Contributor Covenant](https://www.contributor-covenant.org/version/3/0/code_of_conduct/) 3.0 | The account default, unchanged apart from its contact. | health (A1) |
 | A5 | [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) 1.0.0 | The pull request title is the squash subject and carries the highest-ranked type in it: `feat` > `fix` > `perf`/`refactor` > `docs` > `chore`/`test`. | check (title); review (rank) |
-| A6 | [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 2.0.0; [CalVer](https://calver.org) for apps | SemVer, cut by release-please, counted as in "What counts as what" below. An app may use CalVer `YYYY.MM.MICRO`; release-please cannot cut it, so that app waives C2 with its release tool named. A repository others install from also holds the cap on majors. | review; the cap is *check* (title job, `publishes`) |
+| A6 | [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 2.0.0; [CalVer](https://calver.org) for apps | SemVer, cut by release-please, counted as in "What counts as what" below. An app may use CalVer `YYYY.MM.MICRO`; release-please cannot cut it, so that app waives C2 with its release tool named. A repository others install from also holds the cap on majors. | review; the cap is *check* (title job and landing job, `publishes`) |
 | A7 | [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 1.1.0 | release-please's `CHANGELOG.md` stands in for it. | check (C2) |
 | A8 | [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) via [release-please](https://github.com/googleapis/release-please) | Through the shared workflows in C2. | check (C2) |
 | A9 | [OpenSSF Scorecard](https://github.com/ossf/scorecard) | Aggregate score at or above 6.0 (`health.yml`'s `scorecard-threshold`), published to the Scorecard API. In a public repository it also holds what version 3 wrote out: Dependabot present, dependencies pinned, advisories; and what it adds: branch protection as it sees it, token permissions, dangerous workflows. A pull request that adds a dangerous-workflow finding its base branch lacks also fails before merge. | health; the added finding is *check* (`dangerous workflows (A9)` job) |
@@ -230,6 +230,13 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   new file counts as adding it. A repository waives it with `A9:` and a reason. The job's name is the
   check callers' branch protection requires; a repository that pins `standard.yml` at an older tag
   gets the check only after it moves its pin to `v9.2.0`.
+- Version 9.3.0 makes A6's cap read what lands. A squash merge can set its own message, so a
+  breaking change could land under a message no pull request check read. The `major cap on landing
+  (A6)` job of `standard.yml` runs the cap on a merge group's commit message when the repository
+  passes `publishes: true`. A repository adds the `merge_group` trigger to its caller, turns on a
+  merge queue and requires `standard / major cap on landing (A6)`, so the queue refuses a major
+  inside the cap before it reaches the default branch. Without a queue the pull request check is the
+  only gate. Like the pull request check it fails at once where `publishes` is on.
 - Version 9.1.0 adds A6's cap on majors, held by `check` in the title job of `standard.yml`, and
   writes down what counts as a patch, a minor and a major. A repository others install from passes
   `publishes: true` to `standard.yml`; until then the check does not run. Unlike a new item, it
