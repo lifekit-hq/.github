@@ -1,9 +1,9 @@
 # Repository gold standard
 
-Version 9.0.2. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.1.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 8, which
-added a rule on the test environment (G8). Version 8 had replaced version 7, which
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.0.2, which
+changed no rule; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
 warn for one release before it fails. Version 7 had added to G4 the title prefix on Dependabot's
 pull requests. Version 6
@@ -41,10 +41,35 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
 | A3 | [choosealicense.com](https://choosealicense.com) and [SPDX](https://spdx.org/licenses/) identifiers | MIT, in `LICENSE` at the root, where GitHub detects its SPDX id. | health (A1) |
 | A4 | [Contributor Covenant](https://www.contributor-covenant.org/version/3/0/code_of_conduct/) 3.0 | The account default, unchanged apart from its contact. | health (A1) |
 | A5 | [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) 1.0.0 | The pull request title is the squash subject and carries the highest-ranked type in it: `feat` > `fix` > `perf`/`refactor` > `docs` > `chore`/`test`. | check (title); review (rank) |
-| A6 | [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 2.0.0; [CalVer](https://calver.org) for apps | SemVer, cut by release-please. An app may use CalVer `YYYY.MM.MICRO`; release-please cannot cut it, so that app waives C2 with its release tool named. | review |
+| A6 | [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 2.0.0; [CalVer](https://calver.org) for apps | SemVer, cut by release-please, counted as in "What counts as what" below. An app may use CalVer `YYYY.MM.MICRO`; release-please cannot cut it, so that app waives C2 with its release tool named. A repository others install from also holds the cap on majors. | review; the cap is *check* (title job, `publishes`) |
 | A7 | [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 1.1.0 | release-please's `CHANGELOG.md` stands in for it. | check (C2) |
 | A8 | [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) via [release-please](https://github.com/googleapis/release-please) | Through the shared workflows in C2. | check (C2) |
 | A9 | [OpenSSF Scorecard](https://github.com/ossf/scorecard) | Aggregate score at or above 6.0 (`health.yml`'s `scorecard-threshold`), published to the Scorecard API. In a public repository it also holds what version 3 wrote out: Dependabot present, dependencies pinned, advisories; and what it adds: branch protection as it sees it, token permissions, dangerous workflows. | health |
+
+### What counts as what (A6)
+
+Each kind of release has one test: does an app have to change anything? Only a yes makes a major.
+
+| Release | When | Example |
+| --- | --- | --- |
+| Patch | It fixes a defect, and apps change nothing. | A wrong default corrected. |
+| Minor | It adds something; deprecates an old way that keeps working; removes what no app uses, checked across every app; or adds a rule that only warns. | A new input; `@deprecated` on an old one; a new standard item that warns. |
+| Major | An app must change its code, config or checks to keep building, passing and looking the same. | A removed input; a rule that starts failing; a changed default look. |
+| App major | A milestone set on purpose with release-please's `release-as`. Apps never mark a change breaking. | finance-sentry 2.0. |
+| No release | Docs, tests, CI and chores. | `docs:`, `test:`, `ci:`, `chore:` titles. |
+
+- A breaking change to what others install ships first as a minor that keeps the old way working
+  and marks it deprecated; one later major removes the deprecations.
+- A repository others install from (lifekit-common's packages, these shared workflows) ships at most
+  one major per cap window, 90 days, counted from the date of its newest `vN.0.0` tag. It passes
+  `publishes: true` to `standard.yml`, whose title job then checks a title with `!` or a body with a
+  `BREAKING CHANGE` footer against the window. There is no bypass label; an exception goes through
+  the owner's click.
+- A repository that publishes packages has two channels: stable on npm tag `latest`, and next
+  builds (`X.Y.Z-next.N`) on npm tag `next`. There are no alpha, beta or release candidates. The
+  standard's own experimental stage is a rule that only warns.
+- A repository on 0.x sets release-please's `bump-minor-pre-major`, so a breaking change raises the
+  minor and never jumps it to 1.0.0.
 
 ## 2. Files
 
@@ -196,6 +221,17 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.1.0 adds A6's cap on majors, held by `check` in the title job of `standard.yml`, and
+  writes down what counts as a patch, a minor and a major. A repository others install from passes
+  `publishes: true` to `standard.yml`; until then the check does not run. Unlike a new item, it
+  fails at once where it is on, because it only fails new breaking pull requests, so a warning would
+  protect no repository that is green today. While the repository's newest `vN.0.0` tag is under
+  90 days old, a pull request title with `!` or a body with a `BREAKING CHANGE` footer fails, and its message
+  names the date the cap ends; ship a deprecation as a minor instead. A repository on 0.x sets
+  `bump-minor-pre-major` in `release-please-config.json`. Version 9.1.0 also changes how the
+  standard counts its own releases: a rule that adds or tightens is a minor, and the next
+  major (`v10.0.0`) cannot ship before Mar 24, 2027, 90 days after `v9.0.0`. This repository
+  passes `publishes: true` to its own call.
 - Version 9.0.2 changes no rule. It fixes which images G4's check counts as tracked. A compose
   image written as `${VAR:-default}` was skipped, though Dependabot tracks its default, so an
   unignored one outside Docker Hub now fails. So does a tag followed by a variable, as in
@@ -239,14 +275,15 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   runs its CI first; no tag moves after it is cut. G3 holds it: an exact tag passes, the major
   tag warns in versions 8 and 9 and fails from version 10. It replaces the rule that a fix moves the
   current major tag, which put a fix into every repository at once.
-- A new item warns in the release that adds it and fails from the next. The warning names the
-  item and the release it starts failing in. `standard/check.sh` holds a new item behind
-  `add_new`, which warns; the next release changes the call to `add`.
-- Each amendment that changes a rule raises the version: a new major release (`v10.0.0` after this
-  version) on the shared workflows, with the `standard-ref` defaults of `standard.yml`, `health.yml` and
-  `dependabot-auto-merge.yml` bumped to its exact tag in the same change. Dependabot proposes the
-  new tag in every repository. That pull request passes while the new items only warn, and fails
-  from the release after, so each repository has a release to meet them.
+- A new item warns in the minor release that adds it and fails from the next major. The warning
+  names the item and the major it starts failing in. `standard/check.sh` holds a new item behind
+  `add_new`, which warns; the next major release changes the call to `add`.
+- An amendment that adds a rule or makes one stricter raises the minor (`v9.1.0`), and its new
+  items only warn. Only a release that turns due warnings into failures, or removes a rule's old
+  form, raises the major (`v10.0.0`), and the standard ships at most one major per 90 days, counted
+  from its newest `vN.0.0` tag. Every release bumps the `standard-ref` defaults of `standard.yml`,
+  `health.yml` and `dependabot-auto-merge.yml` to its exact tag in the same change, and Dependabot
+  proposes the new tag in every repository.
 - A release that changes no rule raises the patch (`v9.0.1`) and bumps the same `standard-ref`
   defaults.
 - Waivers are inputs to `standard.yml` and `health.yml` in the repository's own CI, each with

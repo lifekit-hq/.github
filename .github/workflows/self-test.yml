@@ -51,6 +51,7 @@ jobs:
     uses: ./.github/workflows/standard.yml
     with:
       standard-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      publishes: true
       waivers: |
         F1: the organization's community-health files (CODE_OF_CONDUCT, CONTRIBUTING, PRIVACY, SECURITY, SUPPORT) and REPO-STANDARD.md live at this root
         C2: this repository ships shared workflows by git tag, not a package, and calls none of them
@@ -84,3 +85,19 @@ jobs:
           tests/standard/run.sh
       - name: Run the Dependabot merge decision on recorded readings
         run: tests/standard/dependabot-merge.sh
+      - name: Run the cap on majors on real tag dates
+        run: tests/standard/major-cap.sh
+      # The step the title job runs, with a breaking title: reads this repository's real tags
+      # through GitHub and expects the cap's failure naming a major tag. The clock is pinned inside the
+      # first cap window so the case fails whatever day it runs.
+      - name: Read this repository's tags for a breaking title
+        env:
+          PUBLISHES: "true"
+          TITLE: "feat(rules)!: drop a rule"
+          NOW: "2026-12-26T00:00:00Z"
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if out=$(standard/major-cap.sh); then echo "the cap passed a breaking title: $out"; exit 1; fi
+          echo "cap output: $out"
+          grep -qE '^::error title=Major cap::.*newest major, v[0-9]+\.0\.0, ' <<<"$out"
