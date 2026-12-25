@@ -222,10 +222,11 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 ## Adoption
 
 - Version 9.1.0 adds A6's cap on majors, held by `check` in the title job of `standard.yml`, and
-  writes down what counts as a patch, a minor and a major. It warns in version 9 and fails from
-  version 10. A repository others install from passes `publishes: true` to `standard.yml`; until
-  then the check does not run. From version 10, while its newest `vN.0.0` tag is under 90 days old,
-  a pull request title with `!` or a body with a `BREAKING CHANGE` footer fails, and its message
+  writes down what counts as a patch, a minor and a major. A repository others install from passes
+  `publishes: true` to `standard.yml`; until then the check does not run. Unlike a new item, it
+  fails at once where it is on, because it only fails new breaking pull requests, so a warning would
+  protect no repository that is green today. While the repository's newest `vN.0.0` tag is under
+  90 days old, a pull request title with `!` or a body with a `BREAKING CHANGE` footer fails, and its message
   names the date the cap ends; ship a deprecation as a minor instead. A repository on 0.x sets
   `bump-minor-pre-major` in `release-please-config.json`. Version 9.1.0 also changes how the
   standard counts its own releases: a rule that adds or tightens is a minor, and the next

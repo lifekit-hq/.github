@@ -160,7 +160,6 @@ jobs:
           PUBLISHES: ${{ inputs.publishes }}
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
-          STANDARD_REF: ${{ inputs.standard-ref }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: .standard/standard/major-cap.sh

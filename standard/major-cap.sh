@@ -14,9 +14,10 @@
 #                so a plain pull request never depends on the API.
 #   NOW          the clock, ISO 8601 (default: now); injected so the tests can use real dates
 #   CAP_DAYS     the cap (default 90)
-#   STANDARD_REF the standard's tag in use. A tag below v10 only warns, because the check is new
-#                in v9.1.0 and fails from the next major (Adoption); a ref that is not a release
-#                tag, as in this repository's self-test, fails.
+#
+# It fails at once wherever a repository passes publishes: true, unlike the standard's other new
+# items, which warn first: the check only runs on an opt-in and only fails a new breaking pull
+# request, so warn-first would protect no repository that is green today (REPO-STANDARD.md, Adoption).
 set -euo pipefail
 
 [[ "${PUBLISHES:-false}" == true ]] || exit 0
@@ -53,10 +54,6 @@ done <<<"${TAGS:-}"
 ends=$((newest + cap_days * 86400))
 ((now < ends)) || exit 0
 
-level=error
-if [[ "${STANDARD_REF:-}" =~ ^v([0-9]+)\. ]] && ((BASH_REMATCH[1] < 10)); then level=warning; fi
 cap_end=$(date -u -d "@$ends" '+%b %-d, %Y')
-msg="A6: this change is a major ($breaking), and the newest major, $newest_tag, is younger than the $cap_days-day cap. The next major may ship from $cap_end. Ship a deprecation as a minor instead: keep the old way working and mark it deprecated."
-[[ "$level" == error ]] || msg="$msg This warns in the standard's v9 releases and fails from v10."
-echo "::$level title=Major cap::$msg"
-[[ "$level" == warning ]]
+echo "::error title=Major cap::A6: this change is a major ($breaking), and the newest major, $newest_tag, is younger than the $cap_days-day cap. The next major may ship from $cap_end. Ship a deprecation as a minor instead: keep the old way working and mark it deprecated."
+exit 1
