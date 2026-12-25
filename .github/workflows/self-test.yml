@@ -99,5 +99,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if out=$(standard/major-cap.sh); then echo "the cap passed a breaking title: $out"; exit 1; fi
-          echo "$out"
+          echo "cap output: $out"
           grep -qE '^::error title=Major cap::.*newest major, v[0-9]+\.0\.0, ' <<<"$out"
