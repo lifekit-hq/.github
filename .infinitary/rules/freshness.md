@@ -14,12 +14,12 @@ Core tools, for sections 3 and 4: OpenClaw, Infinitary and Claude Code. Angular,
 
 Read the scout's candidate files for the last 7 days: `/var/lib/lifekit/state/scout-candidates/YYYY-MM-DD.txt` on lifekit-vps, one tab-separated line each (lens, source, link, title). Read them in place; fetch none of their sources.
 
-Read the memory vault's `system/goals.md`. Keep only a candidate that applies to a line of it: the vision's layers and principles, a roadmap step, a project's disposition or a personal goal. Drop the rest silently. Count the candidates read and the ones kept for the cost line. A candidate of a lens whose page has a Refreshes section is never a row and is not judged against goals.md: file one task in the memory project to refresh the page that section names, by that page's Refresh section, listing the candidate links, unless an open task already does. Count those candidates apart on the cost line.
+Judge the candidates by the shared scout contract in the memory vault's `system/ideas-scout.md`, not by a goals line alone. For each candidate, read its lens page under `system/scout/` for its Counts and Never counts, then apply the contract's steps in order: the relevance test (the lens's Counts, or the lab rule), the shared never list, and the attention test (would we do or decide something differently). Drop a candidate that fails a step, silently. An item that passes and only informs is never a row: it stays in Kit's brief. A row is an item the fleet could try or change, and its recommendation is the smallest step, the contract's Proposal line. Read the memory vault's `system/goals.md` for the line each row serves. Count the candidates read, the ones that passed the contract and the rows for the cost line. A candidate of a lens whose page has a Refreshes section is never a row and is not judged by the contract: file one task in the memory project to refresh the page that section names, by that page's Refresh section, listing the candidate links, unless an open task already does. Count those candidates apart on the cost line.
 
-Kit's Monday AI brief already carries the news from the same candidates, so a row here is never news. A row is a change to apply, or a tempting change worth a recorded skip. Each row names:
+Kit's Monday AI brief already carries the news from the same candidates, so a row here is never news. Each row names:
 
-1. The goals.md line it applies to, quoted briefly.
-2. The change: what would be adopted, where, and by whom (a task, a direction).
+1. The goals.md line it serves, quoted briefly.
+2. The change: what would be tried or adopted, where, and by whom (a task, a direction).
 3. Apply or skip, with a reason that fits the line. Adopt before build: prefer an existing tool or a maintained one used unchanged.
 4. The candidate link as evidence.
 
