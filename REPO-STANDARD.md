@@ -1,6 +1,6 @@
 # Repository gold standard
 
-Version 9.0.1. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.0.2. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
 restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 8, which
 added a rule on the test environment (G8). Version 8 had replaced version 7, which
@@ -97,7 +97,7 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       *review*
 - [ ] **G2** Every pull request runs lint with zero warnings, a format check, the tests and a
       build of every shipped artifact. No soft-fail steps. *review*
-- [ ] **G3** Shared jobs come from lifekit-hq/.github, pinned to an exact release tag of the standard (`v9.0.1`):
+- [ ] **G3** Shared jobs come from lifekit-hq/.github, pinned to an exact release tag of the standard (`v9.0.2`):
       `standard.yml` and `secrets-scan.yml` (full history) on every pull request; in public
       repositories, `health.yml` on `main` and weekly. *check* (an exact tag passes; the major tag of version 7 warns in versions 8 and 9 and fails from version 10)
 - [ ] **G4** Installs are frozen to the lockfile. Dependabot waits 7 days before proposing a
@@ -118,7 +118,10 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
       security pull requests that skip the cooldown, and Scorecard reads neither. Dependabot's docker and docker-compose
       updaters read Docker Hub only, so an entry that tracks an image on another registry
       (ghcr.io, mcr.microsoft.com) ignores it by `dependency-name`, the name Dependabot gives the
-      image: without its registry host, so `logto-io/logto` for `ghcr.io/logto-io/logto`. *check* (cooldown, grouping, the title prefix,
+      image: without its registry host, so `logto-io/logto` for `ghcr.io/logto-io/logto`.
+      Dependabot tracks an image that has a tag or a digest, and a compose image written as
+      `${VAR:-default}` is its default, so `${APP_IMAGE:-ghcr.io/lifekit-hq/app:1.0}` needs the
+      ignore `lifekit-hq/app`. *check* (cooldown, grouping, the title prefix,
       Dependabot alerts in a public repository and an unignored non-Docker Hub image, and in a private repository Dependabot's presence
       and frozen installs, which Scorecard never reads there; the merge rule, the allowlist and
       security updates, which a workflow's token cannot read, stay in review)
@@ -193,6 +196,11 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.0.2 changes no rule. It fixes which images G4's check counts as tracked. A compose
+  image written as `${VAR:-default}` was skipped, though Dependabot tracks its default, so an
+  unignored one outside Docker Hub now fails. So does a tag followed by a variable, as in
+  `app:1.0-${SUFFIX}`. An image with no tag or digest, which Dependabot never tracks, no longer
+  needs an ignore.
 - Version 9.0.1 changes no rule. It fixes G4's check of images outside Docker Hub, which wanted
   the ignore to keep the registry host (`ghcr.io/logto-io/logto`); Dependabot names the image
   without it (`logto-io/logto`), so that ignore matched nothing. The check now reads names and

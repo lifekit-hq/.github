@@ -19,7 +19,7 @@ name: Standard (reusable)
 #     permissions:
 #       contents: read
 #       pull-requests: read
-#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v9.0.1
+#     uses: lifekit-hq/.github/.github/workflows/standard.yml@v9.0.2
 #     with:
 #       ui: true   # a repository with a user interface (section 9)
 #       waivers: |
@@ -47,7 +47,7 @@ on:
         description: "The tag whose rules to run. Callers leave it unset: the default is this workflow's own exact release tag, bumped in the same change that cuts a release. It exists so the self-test can run the commit under test."
         required: false
         type: string
-        default: "v9.0.1"
+        default: "v9.0.2"
       runner:
         description: "JSON runs-on value, e.g. \"ubuntu-24.04\" or [\"self-hosted\", \"linux\"]"
         required: false
