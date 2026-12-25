@@ -116,7 +116,7 @@ calls() { # calls <workflow-file-name>: every caller line for one shared workflo
 # C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
 for name in release-please.yml weekly-release.yml; do
   if ! calls "$name" | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
-    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v9.0.0); a repository that ships no release waives C2 with a reason"
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v9.0.1); a repository that ships no release waives C2 with a reason"
   fi
 done
 
@@ -126,15 +126,15 @@ if ((${#workflows[@]})); then
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
     if grep -qE "^$major_tag\$" <<<"$ref"; then
-      add_new G3 "$file" "G3:$line: shared workflow pinned to the major tag '$ref'; pin it to an exact release tag, such as v9.0.0. This warns in versions 8 and 9 and fails from version 10"
+      add_new G3 "$file" "G3:$line: shared workflow pinned to the major tag '$ref'; pin it to an exact release tag, such as v9.0.1. This warns in versions 8 and 9 and fails from version 10"
     elif ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to an exact release tag, such as v9.0.0 (not a branch)"
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to an exact release tag, such as v9.0.1 (not a branch)"
     fi
   done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
-    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v9.0.0)"
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v9.0.1)"
   fi
 done
 # The trigger names under on:, in any of its three forms: a name, a list of names or a map keyed
@@ -150,7 +150,7 @@ if [[ "${PUBLIC:-false}" == true ]]; then
     if grep -qx push <<<"$triggers" && grep -qx schedule <<<"$triggers"; then health_runs=true; fi
   done
   if ! $health_runs; then
-    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v9.0.0)"
+    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v9.0.1)"
   fi
 fi
 
@@ -203,12 +203,24 @@ if [[ "${PUBLIC:-false}" == true && "${ALERTS:-}" != true ]]; then
 fi
 # Dependabot's docker and docker-compose updaters read Docker Hub only: an image on another
 # registry (ghcr.io/, mcr.microsoft.com/, localhost:5000/) gets no update or a failed run. The
-# entry must ignore each such image it can see in its directories. A name with a dot or colon
-# before its first slash is a registry host; ${VAR} images cannot be read and are skipped.
+# entry must ignore each such image it can see in its directories; ${VAR} images cannot be read
+# and are skipped. Names and ignores are read as dependabot-core 0.409.0 reads them
+# (shared_file_parser.rb, UpdateConfig.wildcard_match?): a first part with a dot, and an optional
+# port, is a registry host, which the dependency's name leaves out, so ghcr.io/logto-io/logto is
+# logto-io/logto and an ignore that keeps the host matches nothing; docker.io is Docker Hub; a
+# dotless host such as localhost stays in the name, up to the first colon. An ignore matches
+# without regard to case, and * is its only wildcard.
+registry_host='^[[:alnum:]]([[:alnum:]-]*[[:alnum:]])?(\.[[:alnum:]]([[:alnum:]-]*[[:alnum:]])?)+(:[0-9]+)?$'
+ignore_matches() { # ignore_matches <dependency-name entry> <name>
+  local re
+  re=$(sed -E 's/[][\\.^$+?(){}|]/\\&/g; s/\*/.*/g' <<<"${1,,}")
+  [[ "${2,,}" =~ ^${re}$ ]]
+}
 if [[ -n "$dependabot" ]]; then
   # shellcheck disable=SC2016  # $e and $d are yq variables
   docker_entries='.updates[]? | select(.["package-ecosystem"] == "docker" or .["package-ecosystem"] == "docker-compose") | . as $u | .["package-ecosystem"] as $e | ((.directories // []) + [.directory])[] | select(. != null) as $d | [$e, $d, ([$u.ignore[]? | .["dependency-name"]] | join(" "))] | @tsv'
   while IFS=$'\t' read -r eco dir ignores; do
+    read -ra patterns <<<"$ignores"
     [[ -n "$eco" ]] || continue
     dir=${dir#/}
     if [[ "$eco" == docker ]]; then pattern=('Dockerfile*'); else pattern=('*compose*.yml' '*compose*.yaml'); fi
@@ -223,15 +235,31 @@ if [[ -n "$dependabot" ]]; then
         while IFS= read -r image; do
           [[ "$image" == */* && "$image" != *'$'* ]] || continue
           host=${image%%/*}
-          [[ "$host" == *.* || "$host" == *:* || "$host" == localhost ]] || continue
-          name=${image%%@*}
-          if [[ "${name##*/}" == *:* ]]; then name=${name%:*}; fi
-          ignored=false
-          for pat in $ignores; do
-            # shellcheck disable=SC2053  # the ignore entry is a glob on purpose, as in Dependabot
-            if [[ "$name" == $pat ]]; then ignored=true; fi
+          if [[ "$host" =~ $registry_host ]]; then
+            [[ "$host" != docker.io ]] || continue
+            name=${image#*/}
+          elif [[ "$host" == *:* || "$host" == localhost ]]; then
+            host='' name=$image
+          else
+            continue
+          fi
+          name=${name%%[:@]*}
+          ignored=false hosted=''
+          for pat in "${patterns[@]}"; do
+            if ignore_matches "$pat" "$name"; then
+              ignored=true
+            elif [[ -n "$host" ]] && ignore_matches "$pat" "$host/$name"; then
+              hosted=$pat
+            fi
           done
-          $ignored || add G4 "$dependabot" "G4: the $eco entry for ${dir:-/} tracks $name, which is outside Docker Hub; add ignore: - dependency-name: \"$name\" (Dependabot reads Docker Hub only)"
+          $ignored && continue
+          if [[ -n "$host" ]]; then
+            note="Dependabot reads Docker Hub only and names an image without its registry host"
+          else
+            note="Dependabot reads Docker Hub only and names this image $name"
+          fi
+          [[ -z "$hosted" ]] || note+="; the ignore \"$hosted\" matches nothing"
+          add G4 "$dependabot" "G4: the $eco entry for ${dir:-/} tracks ${image%%@*}, which is outside Docker Hub; add ignore: - dependency-name: \"$name\" ($note)"
         done <<<"$images"
       done
     done
@@ -275,7 +303,7 @@ for file in "${workflows[@]}"; do
 done
 if $deploys; then
   if ! calls smoke.yml | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
-    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.0.0)"
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.0.1)"
   fi
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"
