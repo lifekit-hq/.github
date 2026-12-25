@@ -3,8 +3,8 @@ name: Standard (reusable)
 # The machine-held items of REPO-STANDARD.md, run on every pull request of every kept
 # repository: A2 README sections, A5 pull request title, F1-F5 files, P3 settings, C2 release
 # workflows, G3 shared calls by version tag, G4 Dependabot cooldown, grouping and alerts, G6 concurrency, K3 file
-# size, S2 smoke job, T1 copies of shared tooling and U3 design context of user-interface
-# repositories. A1 and A9 are health.yml's.
+# size, S2 smoke job, T1 copies of shared tooling, U3 design context of user-interface
+# repositories and A6's cap on majors (standard/major-cap.sh, for a repository that sets publishes). A1 and A9 are health.yml's.
 #
 # Callers pin this workflow to the standard's version tag; Dependabot proposes the next tag,
 # and that pull request fails until the repository meets the new items.
@@ -146,14 +146,13 @@ jobs:
           requireScope: false
 
       # A6: a repository others install from ships at most one major per cap window, counted from
-      # its newest vN.0.0 tag. The tag dates are read through the API so the job needs no clone.
+      # its newest vN.0.0 tag. The script reads the tag dates itself, only for a breaking change.
       - uses: actions/checkout@v7
         if: ${{ inputs.publishes }}
         with:
           repository: lifekit-hq/.github
           ref: ${{ inputs.standard-ref }}
           path: .standard
-          sparse-checkout: standard/major-cap.sh
           persist-credentials: false
       - name: Cap on majors (A6)
         if: ${{ inputs.publishes }}
@@ -164,12 +163,4 @@ jobs:
           STANDARD_REF: ${{ inputs.standard-ref }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # An annotated tag carries its own date; a lightweight one has its commit's.
-          # The $ names are GraphQL variables, not the shell's.
-          # shellcheck disable=SC2016
-          TAGS=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" \
-            -f query='query($owner: String!, $name: String!, $endCursor: String) { repository(owner: $owner, name: $name) { refs(refPrefix: "refs/tags/", first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { name target { ... on Commit { committedDate } ... on Tag { tagger { date } target { ... on Commit { committedDate } } } } } } } }' \
-            --jq '.data.repository.refs.nodes[] | "\(.name) \(.target.tagger.date // .target.committedDate // .target.target.committedDate)"')
-          export TAGS
-          .standard/standard/major-cap.sh
+        run: .standard/standard/major-cap.sh

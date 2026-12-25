@@ -9,7 +9,9 @@
 #   PUBLISHES    true when the repository declares it publishes for others; anything else exits 0
 #   TITLE, BODY  the pull request's title and body
 #   TAGS         one "<tag> <ISO 8601 date>" per line, the date of each tag (an annotated tag's
-#                own date, else its commit's); the workflow reads them from GitHub
+#                own date, else its commit's). Unset, the script reads them from GitHub with gh
+#                (REPO is owner/name, GH_TOKEN signs in), and only once the change is a major,
+#                so a plain pull request never depends on the API.
 #   NOW          the clock, ISO 8601 (default: now); injected so the tests can use real dates
 #   CAP_DAYS     the cap (default 90)
 #   STANDARD_REF the standard's tag in use. A tag below v10 only warns, because the check is new
@@ -27,10 +29,19 @@ now=$(date -u -d "${NOW:-now}" +%s)
 breaking=
 if grep -qE '^[A-Za-z]+(\([^)]*\))?!:' <<<"$title"; then
   breaking="the title marks it with !"
-elif grep -qiE '^BREAKING[ -]CHANGE:' <<<"$body"; then
+elif grep -qE '^BREAKING[ -]CHANGE:' <<<"$body"; then
   breaking="the body has a BREAKING CHANGE footer"
 fi
 [[ -n "$breaking" ]] || exit 0
+
+if [[ -z "${TAGS+x}" ]]; then
+  # An annotated tag carries its own date; a lightweight one has its commit's.
+  # The $ names are GraphQL variables, not the shell's.
+  # shellcheck disable=SC2016
+  TAGS=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" \
+    -f query='query($owner: String!, $name: String!, $endCursor: String) { repository(owner: $owner, name: $name) { refs(refPrefix: "refs/tags/", first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { name target { ... on Commit { committedDate } ... on Tag { tagger { date } target { ... on Commit { committedDate } } } } } } } }' \
+    --jq '.data.repository.refs.nodes[] | "\(.name) \(.target.tagger.date // .target.committedDate // .target.target.committedDate)"')
+fi
 
 newest_tag="" newest=0
 while read -r tag date; do
@@ -38,7 +49,6 @@ while read -r tag date; do
   seconds=$(date -u -d "$date" +%s)
   if ((seconds > newest)); then newest=$seconds newest_tag=$tag; fi
 done <<<"${TAGS:-}"
-[[ -n "$newest_tag" ]] || exit 0
 
 ends=$((newest + cap_days * 86400))
 ((now < ends)) || exit 0

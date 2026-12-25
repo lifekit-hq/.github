@@ -33,7 +33,7 @@ warnings=$(mktemp)
 trap 'rm -f "$violations" "$warnings"' EXIT
 
 add() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >>"$violations"; }
-# A rule new in this release warns here. The next release changes its call to add, so it fails
+# A rule new in this release warns here. The next major release changes its call to add, so it fails
 # from then on (REPO-STANDARD.md, Adoption).
 add_new() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >>"$warnings"; }
 

@@ -64,7 +64,7 @@ Each kind of release has one test: does an app have to change anything? Only a y
   one major per cap window, 90 days, counted from the date of its newest `vN.0.0` tag. It passes
   `publishes: true` to `standard.yml`, whose title job then checks a title with `!` or a body with a
   `BREAKING CHANGE` footer against the window. There is no bypass label; an exception goes through
-  the merge card's rule skip.
+  the owner's click.
 - A repository that publishes packages has two channels: stable on npm tag `latest`, and next
   builds (`X.Y.Z-next.N`) on npm tag `next`. There are no alpha, beta or release candidates. The
   standard's own experimental stage is a rule that only warns.
@@ -276,7 +276,7 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   current major tag, which put a fix into every repository at once.
 - A new item warns in the minor release that adds it and fails from the next major. The warning
   names the item and the major it starts failing in. `standard/check.sh` holds a new item behind
-  `add_new`, which warns; the next release changes the call to `add`.
+  `add_new`, which warns; the next major release changes the call to `add`.
 - An amendment that adds a rule or makes one stricter raises the minor (`v9.1.0`), and its new
   items only warn. Only a release that turns due warnings into failures, or removes a rule's old
   form, raises the major (`v10.0.0`), and the standard ships at most one major per 90 days, counted

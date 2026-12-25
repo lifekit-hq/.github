@@ -21,7 +21,7 @@ YQ="$(standard/install-yq.sh | tail -1)" tests/smoke/run.sh
 
 ## Where truth lives
 
-- The standard: [REPO-STANDARD.md](REPO-STANDARD.md). Its machine-held items are `standard/alint.yml` and `standard/check.sh`; `standard/health.sh` judges the health items.
+- The standard: [REPO-STANDARD.md](REPO-STANDARD.md). Its machine-held items are `standard/alint.yml`, `standard/check.sh` and A6's cap on majors, `standard/major-cap.sh`; `standard/health.sh` judges the health items.
 - Shared workflows: `.github/workflows/` (`standard`, `health`, `dependabot-auto-merge`, `secrets-scan`, `release-please`, `weekly-release`, `smoke`, `python-ci`).
 - Starting points for a repository: [templates/AGENTS.md](templates/AGENTS.md), [templates/VISION.md](templates/VISION.md) and [templates/README.md](templates/README.md).
 - Fixtures for the self-test: `tests/standard/fixtures/`, each taken from a real repository.

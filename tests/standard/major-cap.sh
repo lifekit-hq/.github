@@ -41,8 +41,9 @@ case_ minor-inside-the-cap-passes pass TITLE='feat(rules): add a rule'
 case_ day-before-cap-end-fails fail STANDARD_REF=v10.0.0 NOW=2027-03-24T08:53:41Z
 case_ cap-end-passes pass NOW=2027-03-24T08:53:42Z
 case_ outside-the-cap-passes pass NOW=2027-03-25T00:00:00Z
-case_ no-major-tag-passes pass TAGS=$'v0.2.0 2026-08-25T10:00:00Z\nv0.3.1 2026-09-01T10:00:00Z'
+case_ no-major-tag-passes pass TAGS=$'v0.2.0 2026-12-20T10:00:00Z\nv0.3.1 2026-12-22T10:00:00Z'
 case_ newest-major-counts-not-patch pass NOW=2027-03-25T00:00:00Z TAGS="$tags"$'\nv9.0.3 2027-03-20T00:00:00Z'
+case_ lowercase-footer-is-not-a-major pass TITLE='feat(rules): add a rule' BODY='Breaking change: none'
 case_ not-publishing-passes pass PUBLISHES=false STANDARD_REF=v10.0.0
 
 ((fails == 0)) || { echo "$fails failed"; exit 1; }
