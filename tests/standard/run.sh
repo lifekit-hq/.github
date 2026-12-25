@@ -136,6 +136,22 @@ mutate G4-docker-variable-image-passes "" 'mkdir -p docker; printf "ARG BASE=ghc
 mutate G4-docker-image-outside-entry-directory-passes "" 'mkdir -p other; printf "FROM mcr.microsoft.com/dotnet/sdk:9.0\n" > other/Dockerfile'
 mutate G4-compose-non-hub-image-unignored G4 "printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    commit-message:\n      prefix: chore(deps)\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: \"ghcr.io/lifekit-hq/app:1\"\n  db:\n    image: postgres:17\n' > compose.yml"
 mutate G4-compose-non-hub-image-ignored-passes "" "printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    commit-message:\n      prefix: chore(deps)\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n    ignore:\n      - dependency-name: lifekit-hq/app\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: ghcr.io/lifekit-hq/app:1\n' > compose.yml"
+# G4: which images Dependabot tracks, as dependabot-core 0.409.0's parsers read them. The
+# docker-compose parser reads an image that opens with ${VAR:-default} as its default. Elsewhere a
+# variable ends what is read, and an image tracks only with a tag or digest before that point.
+g4_compose_entry="printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    commit-message:\n      prefix: chore(deps)\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n' >> .github/dependabot.yml"
+mutate G4-compose-variable-default-unignored G4 "$g4_compose_entry; printf 'services:\n  app:\n    image: \"\${APP_IMAGE:-ghcr.io/lifekit-hq/app:1.0}\"\n' > compose.yml"
+if grep -qF 'tracks ghcr.io/lifekit-hq/app:1.0, the default of ${APP_IMAGE}, which is outside Docker Hub; add ignore: - dependency-name: "lifekit-hq/app"' <<<"$LAST_OUT"; then
+  echo "ok   G4 names the variable whose default it read and suggests lifekit-hq/app"
+else
+  echo "FAIL G4 did not name \${APP_IMAGE} and suggest dependency-name \"lifekit-hq/app\""; fails=$((fails + 1))
+fi
+mutate G4-compose-variable-default-ignored-passes "" "$g4_compose_entry; printf '    ignore:\n      - dependency-name: lifekit-hq/app\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: \${APP_IMAGE:-ghcr.io/lifekit-hq/app:1.0}\n' > compose.yml"
+mutate G4-compose-variable-docker-hub-default-passes "" "$g4_compose_entry; printf 'services:\n  db:\n    image: \${DB_IMAGE:-postgres:17}\n' > compose.yml"
+mutate G4-compose-variables-dependabot-cannot-read-pass "" "$g4_compose_entry; printf 'services:\n  a:\n    image: \${APP_IMAGE}\n  b:\n    image: \${APP_IMAGE:?set it}\n  c:\n    image: \${APP_IMAGE-ghcr.io/lifekit-hq/app:1.0}\n  d:\n    image: ghcr.io/lifekit-hq/app:\${TAG:-1.0}\n  e:\n    image: \${REGISTRY:-ghcr.io}/lifekit-hq/app:1.0\n  f:\n    image: \${A:-\${B:-ghcr.io/lifekit-hq/app:1.0}}\n' > compose.yml"
+mutate G4-compose-tag-before-variable-unignored G4 "$g4_compose_entry; printf 'services:\n  app:\n    image: ghcr.io/lifekit-hq/app:1.0-\${SUFFIX}\n' > compose.yml"
+mutate G4-docker-tag-before-variable-unignored G4 'mkdir -p docker; printf "FROM ghcr.io/lifekit-hq/base:1.2-\${SUFFIX}\n" > docker/Dockerfile'
+mutate G4-untagged-non-hub-images-pass "" "$g4_compose_entry; printf 'services:\n  app:\n    image: ghcr.io/lifekit-hq/app\n  tool:\n    image: ghcr.io/lifekit-hq/tool@sha256:abc123\n' > compose.yml; mkdir -p docker; printf 'FROM ghcr.io/lifekit-hq/base\n' > docker/Dockerfile"
 mutate G4-unfrozen-npm G4 "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml"
 mutate G4-unfrozen-dockerfile-restore G4 "mkdir docker; printf 'FROM sdk\nRUN dotnet restore App.sln\n' > docker/Dockerfile; git init -q; git add -A"
 mutate G4-flag-order-throwaway-install-passes "" "echo '      - run: npm install --no-audit --no-save x' >> .github/workflows/ci.yml"
