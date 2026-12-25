@@ -116,15 +116,26 @@ mutate G4-private-no-dependabot G4 'rm .github/dependabot.yml' PUBLIC=false
 mutate G4-private-no-github-actions-ecosystem G4 "sed -i 's/package-ecosystem: github-actions/package-ecosystem: npm/' .github/dependabot.yml" PUBLIC=false
 # G4: Dependabot's docker updaters read Docker Hub only, so a docker or docker-compose entry
 # that tracks another registry's image must ignore it (LIS-220, lifekit-stack's ghcr.io image).
+# The ignore names the image as dependabot-core 0.409.0's parser and ignore matcher read it:
+# without the registry host, case aside, with * as the only wildcard. One that keeps the host
+# matches nothing in Dependabot, so it fails.
 g4_docker_images='mkdir -p docker; printf "FROM node:22\nFROM ghcr.io/lifekit-hq/base:1.2 AS base\n" > docker/Dockerfile'
 mutate G4-docker-hub-image-passes "" 'mkdir -p docker; printf "FROM node:22-slim\nFROM --platform=linux/amd64 library/alpine:3\n" > docker/Dockerfile'
+mutate G4-docker-io-image-is-docker-hub-passes "" 'mkdir -p docker; printf "FROM docker.io/library/redis:7.4.12-alpine3.22\n" > docker/Dockerfile'
 mutate G4-docker-non-hub-image-unignored G4 "$g4_docker_images"
-mutate G4-docker-non-hub-image-ignored-passes "" "$g4_docker_images; printf '    ignore:\n      - dependency-name: \"ghcr.io/lifekit-hq/base\"\n' >> .github/dependabot.yml"
-mutate G4-docker-registry-glob-ignore-passes "" "$g4_docker_images; printf '    ignore:\n      - dependency-name: \"ghcr.io/*\"\n' >> .github/dependabot.yml"
+if grep -qF 'add ignore: - dependency-name: "lifekit-hq/base"' <<<"$LAST_OUT"; then
+  echo "ok   G4 suggests the image's name without its registry host"
+else
+  echo "FAIL G4 did not suggest dependency-name \"lifekit-hq/base\""; fails=$((fails + 1))
+fi
+mutate G4-docker-non-hub-image-ignored-passes "" "$g4_docker_images; printf '    ignore:\n      - dependency-name: \"lifekit-hq/base\"\n' >> .github/dependabot.yml"
+mutate G4-docker-ignore-with-registry-host G4 "$g4_docker_images; printf '    ignore:\n      - dependency-name: \"ghcr.io/lifekit-hq/base\"\n' >> .github/dependabot.yml"
+mutate G4-docker-glob-ignore-passes "" "$g4_docker_images; printf '    ignore:\n      - dependency-name: \"lifekit-hq/*\"\n' >> .github/dependabot.yml"
+mutate G4-docker-ignore-in-other-case-passes "" "$g4_docker_images; printf '    ignore:\n      - dependency-name: \"LifeKit-HQ/Base\"\n' >> .github/dependabot.yml"
 mutate G4-docker-variable-image-passes "" 'mkdir -p docker; printf "ARG BASE=ghcr.io/x/y\nFROM \${BASE}\n" > docker/Dockerfile'
 mutate G4-docker-image-outside-entry-directory-passes "" 'mkdir -p other; printf "FROM mcr.microsoft.com/dotnet/sdk:9.0\n" > other/Dockerfile'
 mutate G4-compose-non-hub-image-unignored G4 "printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    commit-message:\n      prefix: chore(deps)\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: \"ghcr.io/lifekit-hq/app:1\"\n  db:\n    image: postgres:17\n' > compose.yml"
-mutate G4-compose-non-hub-image-ignored-passes "" "printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    commit-message:\n      prefix: chore(deps)\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n    ignore:\n      - dependency-name: ghcr.io/lifekit-hq/app\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: ghcr.io/lifekit-hq/app:1\n' > compose.yml"
+mutate G4-compose-non-hub-image-ignored-passes "" "printf '\n  - package-ecosystem: docker-compose\n    directory: /\n    commit-message:\n      prefix: chore(deps)\n    cooldown:\n      default-days: 7\n    schedule:\n      interval: weekly\n    groups:\n      compose-minor-and-patch:\n        update-types: [minor, patch]\n    ignore:\n      - dependency-name: lifekit-hq/app\n' >> .github/dependabot.yml; printf 'services:\n  app:\n    image: ghcr.io/lifekit-hq/app:1\n' > compose.yml"
 mutate G4-unfrozen-npm G4 "sed -i 's/npm ci/npm install/' .github/workflows/ci.yml"
 mutate G4-unfrozen-dockerfile-restore G4 "mkdir docker; printf 'FROM sdk\nRUN dotnet restore App.sln\n' > docker/Dockerfile; git init -q; git add -A"
 mutate G4-flag-order-throwaway-install-passes "" "echo '      - run: npm install --no-audit --no-save x' >> .github/workflows/ci.yml"
