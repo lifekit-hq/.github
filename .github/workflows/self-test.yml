@@ -85,6 +85,8 @@ jobs:
           tests/standard/run.sh
       - name: Run the Dependabot merge decision on recorded readings
         run: tests/standard/dependabot-merge.sh
+      - name: Run the Dangerous-Workflow check on real Scorecard readings
+        run: tests/standard/dangerous-workflow.sh
       - name: Run the cap on majors on real tag dates
         run: tests/standard/major-cap.sh
       # The step the title job runs, with a breaking title: reads this repository's real tags

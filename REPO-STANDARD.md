@@ -1,9 +1,9 @@
 # Repository gold standard
 
-Version 9.1.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.2.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.0.2, which
-changed no rule; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.1.0, which
+added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
 warn for one release before it fails. Version 7 had added to G4 the title prefix on Dependabot's
 pull requests. Version 6
@@ -44,7 +44,7 @@ We follow these as published. Where a standard leaves a choice, our pick is in t
 | A6 | [Semantic Versioning](https://semver.org/spec/v2.0.0.html) 2.0.0; [CalVer](https://calver.org) for apps | SemVer, cut by release-please, counted as in "What counts as what" below. An app may use CalVer `YYYY.MM.MICRO`; release-please cannot cut it, so that app waives C2 with its release tool named. A repository others install from also holds the cap on majors. | review; the cap is *check* (title job, `publishes`) |
 | A7 | [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 1.1.0 | release-please's `CHANGELOG.md` stands in for it. | check (C2) |
 | A8 | [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) via [release-please](https://github.com/googleapis/release-please) | Through the shared workflows in C2. | check (C2) |
-| A9 | [OpenSSF Scorecard](https://github.com/ossf/scorecard) | Aggregate score at or above 6.0 (`health.yml`'s `scorecard-threshold`), published to the Scorecard API. In a public repository it also holds what version 3 wrote out: Dependabot present, dependencies pinned, advisories; and what it adds: branch protection as it sees it, token permissions, dangerous workflows. | health |
+| A9 | [OpenSSF Scorecard](https://github.com/ossf/scorecard) | Aggregate score at or above 6.0 (`health.yml`'s `scorecard-threshold`), published to the Scorecard API. In a public repository it also holds what version 3 wrote out: Dependabot present, dependencies pinned, advisories; and what it adds: branch protection as it sees it, token permissions, dangerous workflows. A pull request that adds a dangerous-workflow finding its base branch lacks also fails before merge. | health; the added finding is *check* (`dangerous workflows (A9)` job) |
 
 ### What counts as what (A6)
 
@@ -221,6 +221,15 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.2.0 adds A9's check of dangerous workflows before merge, held by `check` in the
+  `dangerous workflows (A9)` job of `standard.yml`. It runs Scorecard's Dangerous-Workflow check, the
+  one `health.yml` scores, on the pull request and on its base commit, and fails when the pull
+  request adds a finding the base lacks. Like A6's cap, it fails at once in a minor, because it only
+  fails new findings, so a warning would protect no repository that is green today. A finding the base
+  already has passes, and Health keeps reporting it. A pull request that moves a flagged workflow to a
+  new file counts as adding it. A repository waives it with `A9:` and a reason. The job's name is the
+  check callers' branch protection requires; a repository that pins `standard.yml` at an older tag
+  gets the check only after it moves its pin to `v9.2.0`.
 - Version 9.1.0 adds A6's cap on majors, held by `check` in the title job of `standard.yml`, and
   writes down what counts as a patch, a minor and a major. A repository others install from passes
   `publishes: true` to `standard.yml`; until then the check does not run. Unlike a new item, it
