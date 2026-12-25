@@ -14,7 +14,7 @@ Core tools, for sections 3 and 4: OpenClaw, Infinitary and Claude Code. Angular,
 
 Read the scout's candidate files for the last 7 days: `/var/lib/lifekit/state/scout-candidates/YYYY-MM-DD.txt` on lifekit-vps, one tab-separated line each (lens, source, link, title). Read them in place; fetch none of their sources.
 
-Read the memory vault's `system/goals.md`. Keep only a candidate that applies to a line of it: the vision's layers and principles, a roadmap step, a project's disposition or a personal goal. Drop the rest silently. Count the candidates read and the ones kept for the cost line.
+Read the memory vault's `system/goals.md`. Keep only a candidate that applies to a line of it: the vision's layers and principles, a roadmap step, a project's disposition or a personal goal. Drop the rest silently. Count the candidates read and the ones kept for the cost line. A candidate of a lens whose page has a Refreshes section is never a row and is not judged against goals.md: file one task in the memory project to refresh the page that section names, by that page's Refresh section, listing the candidate links, unless an open task already does. Count those candidates apart on the cost line.
 
 Kit's Monday AI brief already carries the news from the same candidates, so a row here is never news. A row is a change to apply, or a tempting change worth a recorded skip. Each row names:
 
