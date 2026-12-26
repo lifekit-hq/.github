@@ -7,6 +7,8 @@
 #     security.json  GraphQL repository { isSecurityPolicyEnabled }
 #   standard/health.sh score <results.json> <threshold>           A9
 #     results.json   scorecard-action's JSON results
+#   standard/health.sh codeql <rules.json>                        R3
+#     rules.json     GET /repos/{owner}/{repo}/rules/branches/main
 #
 # Environment: WAIVERS (see waivers.sh), REPO (owner/name, for messages).
 set -euo pipefail
@@ -22,6 +24,12 @@ fail() { # fail <item> <message>
   fi
   echo "::error title=$1::$2"
   exit 1
+}
+
+# warn <item> <message>: a new item warns in the release that adds it (its first release)
+warn() {
+  [[ -z "${waived[$1]+x}" ]] && echo "::warning title=$1 (new)::$2"
+  return 0
 }
 
 passed() { # passed <item>
@@ -86,9 +94,21 @@ score() {
   fail A9 "A9: Scorecard score $total is under the threshold $threshold; raise the low checks listed above"
 }
 
+codeql() {
+  local rules=$1
+  if jq -e '[.[] | select(.type == "code_scanning") | .parameters.code_scanning_tools[]?
+      | select(.tool == "CodeQL" and .security_alerts_threshold == "medium_or_higher" and .alerts_threshold == "errors")]
+      | length > 0' "$rules" >/dev/null; then
+    passed R3
+    return
+  fi
+  warn R3 "R3: main has no CodeQL code scanning rule (tool CodeQL, security alerts medium_or_higher, alerts errors); add it to main's ruleset. This warns in version 9.5 and fails from version 10"
+}
+
 read_waivers
 case "${1:-}" in
   community) community "${2:?profile.json}" "${3:?security.json}" ;;
   score) score "${2:?results.json}" "${3:?threshold}" ;;
-  *) echo "usage: health.sh community <profile.json> <security.json> | score <results.json> <threshold>" >&2; exit 2 ;;
+  codeql) codeql "${2:?rules.json}" ;;
+  *) echo "usage: health.sh community <profile.json> <security.json> | score <results.json> <threshold> | codeql <rules.json>" >&2; exit 2 ;;
 esac

@@ -1,0 +1,1 @@
+[{"type":"code_scanning","parameters":{"code_scanning_tools":[{"tool":"CodeQL","security_alerts_threshold":"medium_or_higher","alerts_threshold":"errors"}]},"ruleset_source_type":"Repository","ruleset_source":"lifekit-hq/finance-sentry","ruleset_id":30567357}]

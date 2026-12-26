@@ -257,6 +257,15 @@ jq 'del(.score)' "$readings/scorecard-basket.json" >"$noscore"
 verdict A9-results-without-score-fail 1 "hold no score" score "$noscore" 6.0
 verdict A9-missing-results-fail 1 "hold no score" score "$work/absent.json" 6.0
 verdict A9-threshold-must-be-a-number 1 "is not a number from 0 to 10" score "$readings/scorecard-dot-github.json" six
+
+# R3's CodeQL rule (version 9.5): finance-sentry's main carries FIS-99's rule; lifekit-common's
+# main, read before the rule was set there, does not. A new item warns, so a missing rule exits 0.
+verdict R3-rule-on-main-passes 0 "health: R3 passed" codeql "$readings/rules-finance-sentry.json"
+verdict R3-rule-missing-warns 0 "::warning title=R3 (new)::R3: main has no CodeQL code scanning rule" codeql "$readings/rules-lifekit-common.json"
+weaker="$work/rules-weaker-threshold.json"
+jq '(.[].parameters.code_scanning_tools[].alerts_threshold) = "warnings"' "$readings/rules-finance-sentry.json" >"$weaker"
+verdict R3-alerts-threshold-below-errors-warns 0 "::warning title=R3 (new)::R3: main has no CodeQL code scanning rule" codeql "$weaker"
+WAIVERS="R3: the rule is set by a later release" verdict R3-waiver-holds-and-prints 0 "R3 waived:" codeql "$readings/rules-lifekit-common.json"
 WAIVERS="A9: advisories wait on upstream" verdict A9-waiver-holds-and-prints 0 "waived A9:" score "$readings/scorecard-basket.json" 6.0
 
 # Each shared workflow's standard-ref default is its own major, bumped with each new major (AGENTS.md).

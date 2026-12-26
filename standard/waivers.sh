@@ -4,7 +4,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # `waived` is read by the sourcing script
 
-known_items=" A1 A2 A3 A4 A5 A6 A7 A8 A9 F1 F2 F3 F4 F5 P3 C1 C2 G3 G4 G6 K3 S2 T1 U3 "
+known_items=" A1 A2 A3 A4 A5 A6 A7 A8 A9 F1 F2 F3 F4 F5 P3 C1 C2 G3 G4 G6 K3 R3 S2 T1 U3 "
 declare -A waived=()
 
 read_waivers() {
