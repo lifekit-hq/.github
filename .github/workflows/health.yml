@@ -1,8 +1,9 @@
 name: Health (reusable)
 
 # The `health` items of REPO-STANDARD.md, for public repositories: A1 (GitHub community profile
-# at 100% with a security policy) and A9 (OpenSSF Scorecard at or above a threshold). Both read
-# the repository as GitHub sees it, so they run on main and weekly, not on a pull request.
+# at 100% with a security policy), A9 (OpenSSF Scorecard at or above a threshold) and R3's CodeQL
+# rule on main. They read the repository as GitHub sees it, so they run on main and weekly, not on a
+# pull request.
 #
 # Scorecard publishes only from a default branch, and its API refuses results from a workflow
 # that breaks its restrictions (https://github.com/ossf/scorecard-action#workflow-restrictions):
@@ -31,7 +32,7 @@ name: Health (reusable)
 #         id-token: write
 #         issues: read
 #         pull-requests: read
-#       uses: lifekit-hq/.github/.github/workflows/health.yml@v9.4.0
+#       uses: lifekit-hq/.github/.github/workflows/health.yml@v9.5.0
 
 on:
   workflow_call:
@@ -42,7 +43,7 @@ on:
         type: number
         default: 6.0
       waivers:
-        description: "One 'ITEM: reason' per line, as for standard.yml. A1 and A9 are the items judged here; every waiver prints on every run."
+        description: "One 'ITEM: reason' per line, as for standard.yml. A1, A9 and R3 are the items judged here; every waiver prints on every run."
         required: false
         type: string
         default: ""
@@ -50,7 +51,7 @@ on:
         description: "The tag whose scripts to run. Callers leave it unset: the default is this workflow's own exact release tag. It exists so this repository can run the commit under test."
         required: false
         type: string
-        default: "v9.4.0"
+        default: "v9.5.0"
 
 permissions: {}
 
@@ -135,3 +136,32 @@ jobs:
             -f query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { isSecurityPolicyEnabled } }' \
             > security.json
           .standard/standard/health.sh community profile.json security.json
+
+  # R3's CodeQL rule, read from main's effective rules, for a repository whose CodeQL runs. A
+  # merge queue does not apply the rule, so this judges the rule itself, not a queue's landing.
+  codeql:
+    name: CodeQL rule (R3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          persist-credentials: false
+      - name: Check the CodeQL rule
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAIVERS: ${{ inputs.waivers }}
+          REPO: ${{ github.repository }}
+        run: |
+          # The workflow file is the only sign of CodeQL that contents: read reads; a repository without it has no rule to judge.
+          if ! gh api "repos/$REPO/contents/.github/workflows/codeql.yml" >/dev/null 2>&1; then
+            echo "R3: $REPO runs no codeql.yml; nothing to judge"
+            exit 0
+          fi
+          gh api "repos/$REPO/rules/branches/main" > rules.json
+          .standard/standard/health.sh codeql rules.json

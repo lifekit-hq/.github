@@ -1,9 +1,9 @@
 # Repository gold standard
 
-Version 9.4.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.5.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.3.1, which
-fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.4.0, which
+checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
 warn for one release before it fails. Version 7 had added to G4 the title prefix on Dependabot's
@@ -112,7 +112,10 @@ Each kind of release has one test: does an app have to change anything? Only a y
 - [ ] **R3** Public repositories: `main` protected by a ruleset with the required checks (Scorecard
       reads rulesets with the default token, not classic protection); secret scanning, push
       protection and private vulnerability reporting on. Private repositories on the free plan
-      cannot be protected; the merge review is the gate there. *setting*
+      cannot be protected; the merge review is the gate there. A public repository that runs CodeQL
+      also has a `code_scanning` rule in that ruleset: tool CodeQL, security alerts at medium or
+      higher, alerts at errors. GitHub does not apply that rule to a merge queue's groups, so it
+      gates pull requests only. *setting*; the rule is *health* (`CodeQL rule (R3)`, `health.yml`)
 
 ## 5. Releases
 
@@ -226,6 +229,13 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.5.0 adds R3's CodeQL rule to the main ruleset of each public repository that runs CodeQL,
+  with the settings finance-sentry's ruleset carries (FIS-99): tool CodeQL, security alerts at medium
+  or higher, alerts at errors. The rule gates pull requests, and an alert holds one only where its
+  lines are in that pull request's diff. A merge queue's groups are outside the rule, so a queue's
+  landing is not gated by it. `health.yml`'s `CodeQL rule (R3)` job warns while `main` lacks the rule
+  (`R3:` waives it with a reason) and fails from version 10, as every new item does. Version 9.5.0
+  changes no other rule.
 - Version 9.4.0 sets R1's squash settings in its text and checks what lands. A squash commit's
   subject is the pull request's title and its message is the pull request's description
   (`squash_merge_commit_title` PR_TITLE, `squash_merge_commit_message` PR_BODY), so A5's title is the
@@ -237,7 +247,7 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   repository adds the `merge_group` trigger, grants `pull-requests: read` to its standard call and
   requires `standard / landed subject (R1)`. Like the landing cap it fails at once, because only a queue
   runs it, so no pull request turns red until it adds the trigger. A repository that pins `standard.yml`
-  at an older tag gets the job when it moves its pin to `v9.4.0`.
+  at an older tag gets the job when it moves its pin to `v9.5.0`.
 - Version 9.2.0 adds A9's check of dangerous workflows before merge, held by `check` in the
   `dangerous workflows (A9)` job of `standard.yml`. It runs Scorecard's Dangerous-Workflow check, the
   one `health.yml` scores, on the pull request and on its base commit, and fails when the pull
