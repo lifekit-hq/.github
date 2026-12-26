@@ -15,6 +15,7 @@ tests/standard/install.sh
 tests/standard/dependabot-merge.sh
 tests/standard/major-cap.sh
 tests/standard/dangerous-workflow.sh
+YQ="$(standard/install-yq.sh | tail -1)" tests/standard/weekly-release.sh
 ALINT="$(standard/install-alint.sh | tail -1)" YQ="$(standard/install-yq.sh | tail -1)" tests/standard/run.sh
 # When smoke.yml or tests/smoke/ change; needs docker.
 YQ="$(standard/install-yq.sh | tail -1)" tests/smoke/run.sh

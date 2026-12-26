@@ -1,0 +1,95 @@
+{
+  "total_count": 18,
+  "check_runs": [
+    {
+      "name": "Secrets (gateway file decrypts with the on-box gateway key)",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Agent canary (each agent's tool cap holds on a real claude-cli turn)",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "dependabot",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Hold",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Standard (REPO-STANDARD v4) / pull request title (C1)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Gitleaks full-history scan / secrets-scan",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Data flow (every store has a vault row, every unit sandboxes its writes)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Tests (container-exporter, quota-share, ops-report, platform-contract)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Standard (REPO-STANDARD v4) / standard items",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Tests (notify-relay)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Changes (decrypt check inputs)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Tests (guard hook)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Pre-commit (gitleaks, yamllint, shellcheck, hadolint, ruff)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Crew limits (install and undo on a throwaway Docker)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CodeQL (actions)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CodeQL (python)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CodeQL (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ]
+}

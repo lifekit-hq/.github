@@ -9,6 +9,9 @@ name: Weekly Release (reusable)
 # with), so it is a real push to main: Release Please tags + publishes the release
 # through its own push trigger. No explicit dispatch is needed.
 #
+# Where main requires a merge queue, the job adds the PR to the queue instead; the
+# queue's merge, once its merge_group checks pass, is that push.
+#
 # Callers keep their own `schedule:` trigger; this template only defines the job.
 
 on:
@@ -117,7 +120,30 @@ jobs:
             sleep 10
           done
 
-          echo "Merging release PR #$pr at $sha"
-          # --match-head-commit: refuse to merge anything but the commit the
-          # checks above just passed.
-          gh pr merge "$pr" --squash --delete-branch --match-head-commit "$sha"
+          # A base branch that requires a merge queue merges through the queue.
+          # gh pr merge cannot add this PR there: it refuses --delete-branch under
+          # a queue, and without it sends enablePullRequestAutoMerge, which GitHub
+          # refuses where Allow auto-merge is off (cli/cli#13398).
+          # enqueuePullRequest adds it at once and keeps the head branch, whose
+          # deletion would close the PR and drop it from the queue.
+          # shellcheck disable=SC2016  # $owner, $name and $number are GraphQL variables
+          reading=$(gh api graphql -f owner="${GH_REPO%%/*}" -f name="${GH_REPO#*/}" -F number="$pr" -f query='
+            query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) { pullRequest(number: $number) { id isMergeQueueEnabled } }
+            }' --jq '.data.repository.pullRequest | "\(.id) \(.isMergeQueueEnabled)"')
+          id=${reading% *}
+          queue=${reading#* }
+
+          # expectedHeadOid and --match-head-commit: refuse anything but the
+          # commit the checks above just passed.
+          # shellcheck disable=SC2016  # $id and $sha are GraphQL variables
+          if [[ "$queue" == true ]]; then
+            echo "Adding release PR #$pr at $sha to the merge queue"
+            gh api graphql -f id="$id" -f sha="$sha" -f query='
+              mutation($id: ID!, $sha: GitObjectID!) {
+                enqueuePullRequest(input: {pullRequestId: $id, expectedHeadOid: $sha}) { mergeQueueEntry { position state } }
+              }' --jq '.data.enqueuePullRequest.mergeQueueEntry | "Queued at position \(.position), state \(.state)"'
+          else
+            echo "Merging release PR #$pr at $sha"
+            gh pr merge "$pr" --squash --delete-branch --match-head-commit "$sha"
+          fi
