@@ -87,6 +87,10 @@ jobs:
         run: tests/standard/dependabot-merge.sh
       - name: Run the Dangerous-Workflow check on real Scorecard readings
         run: tests/standard/dangerous-workflow.sh
+      - name: Run the weekly release merge on recorded readings
+        run: |
+          path=$(standard/install-yq.sh)
+          YQ=$(tail -1 <<<"$path") tests/standard/weekly-release.sh
       - name: Run the cap on majors on real tag dates
         run: tests/standard/major-cap.sh
       # The step the title job runs, with a breaking title: reads this repository's real tags

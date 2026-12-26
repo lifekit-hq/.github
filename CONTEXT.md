@@ -19,7 +19,7 @@ An item the shared `health.yml` judges on `main` and weekly, from what GitHub an
 An input to `standard.yml` or `health.yml` that excuses one item for one repository. It carries a reason and prints on every run.
 
 **Version tag**:
-The exact release tag (`v9.3.0`) callers pin the shared workflows to. Every release, a fix included, gets its own, and no tag moves. Dependabot proposes each one.
+The exact release tag (`v9.3.1`) callers pin the shared workflows to. Every release, a fix included, gets its own, and no tag moves. Dependabot proposes each one.
 
 **Kept repository**:
 A repository the standard applies to. Frozen and archived repositories, mirrors and practice repositories are out of scope.

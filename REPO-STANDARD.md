@@ -1,6 +1,6 @@
 # Repository gold standard
 
-Version 9.3.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.3.1. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
 restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.2.0, which
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
@@ -237,6 +237,13 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   merge queue and requires `standard / major cap on landing (A6)`, so the queue refuses a major
   inside the cap before it reaches the default branch. Without a queue the pull request check is the
   only gate. Like the pull request check it fails at once where `publishes` is on.
+- Version 9.3.1 changes no rule. It fixes C2's `weekly-release.yml` on a default branch that
+  requires a merge queue, where `gh pr merge` refused the Monday merge. There the job adds the release
+  pull request to the queue at the commit whose checks passed and keeps its branch, and the queue
+  merges it once its `merge_group` checks pass. It queues with GitHub's `enqueuePullRequest`, so the
+  repository needs no Allow auto-merge. A branch without a queue keeps the direct squash merge. A
+  repository that pins `weekly-release.yml` at an older tag, the major tag `v4` included, moves its
+  pin to `v9.3.1` before it turns on a queue.
 - Version 9.1.0 adds A6's cap on majors, held by `check` in the title job of `standard.yml`, and
   writes down what counts as a patch, a minor and a major. A repository others install from passes
   `publishes: true` to `standard.yml`; until then the check does not run. Unlike a new item, it
