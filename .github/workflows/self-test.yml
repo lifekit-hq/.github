@@ -93,6 +93,8 @@ jobs:
           YQ=$(tail -1 <<<"$path") tests/standard/weekly-release.sh
       - name: Run the cap on majors on real tag dates
         run: tests/standard/major-cap.sh
+      - name: Run the landed subject check on queue branches
+        run: tests/standard/landed-subject.sh
       - name: Run the Version tag check on scratch repositories
         run: tests/standard/version-tags.sh
       # The step the title job runs, with a breaking title: reads this repository's real tags

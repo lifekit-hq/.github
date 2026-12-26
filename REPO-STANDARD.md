@@ -1,8 +1,9 @@
 # Repository gold standard
 
-Version 9.3.1. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.4.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.2.0, which
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.3.1, which
+fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
 warn for one release before it fails. Version 7 had added to G4 the title prefix on Dependabot's
@@ -102,7 +103,11 @@ Each kind of release has one test: does an app have to change anything? Only a y
 
 ## 4. Repository settings
 
-- [ ] **R1** Squash merges only; delete the branch on merge. *setting*
+- [ ] **R1** Squash merges only; delete the branch on merge. A squash commit's subject is the pull
+      request's title and its message is the pull request's description, so a release footer such
+      as `BREAKING CHANGE:` goes in the description. Where a merge queue runs, the commit it lands
+      has the subject "title (#N)". *setting*; the landed subject is *check* (`landed subject (R1)`,
+      where a repository passes `merge_group`)
 - [ ] **R2** Topics name the repository's domain and stack. *setting*
 - [ ] **R3** Public repositories: `main` protected by a ruleset with the required checks (Scorecard
       reads rulesets with the default token, not classic protection); secret scanning, push
@@ -221,6 +226,18 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.4.0 sets R1's squash settings in its text and checks what lands. A squash commit's
+  subject is the pull request's title and its message is the pull request's description
+  (`squash_merge_commit_title` PR_TITLE, `squash_merge_commit_message` PR_BODY), so A5's title is the
+  subject every time, and a release footer goes in the description, which A6's title job already reads.
+  GitHub refuses a queued merge that names its own commit words, so under a merge queue the subject
+  is whatever the settings give. The `landed subject (R1)` job of `standard.yml` reads the commit the
+  queue lands on a `merge_group` event: its subject must be the pull request's title and `(#N)`, N read
+  from the queue branch's name. A
+  repository adds the `merge_group` trigger, grants `pull-requests: read` to its standard call and
+  requires `standard / landed subject (R1)`. Like the landing cap it fails at once, because only a queue
+  runs it, so no pull request turns red until it adds the trigger. A repository that pins `standard.yml`
+  at an older tag gets the job when it moves its pin to `v9.4.0`.
 - Version 9.2.0 adds A9's check of dangerous workflows before merge, held by `check` in the
   `dangerous workflows (A9)` job of `standard.yml`. It runs Scorecard's Dangerous-Workflow check, the
   one `health.yml` scores, on the pull request and on its base commit, and fails when the pull
