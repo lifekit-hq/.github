@@ -2,94 +2,166 @@
   "total_count": 18,
   "check_runs": [
     {
+      "id": 160365159900,
       "name": "Secrets (gateway file decrypts with the on-box gateway key)",
       "status": "completed",
-      "conclusion": "skipped"
+      "conclusion": "skipped",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160365159823,
       "name": "Agent canary (each agent's tool cap holds on a real claude-cli turn)",
       "status": "completed",
-      "conclusion": "skipped"
+      "conclusion": "skipped",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364821180,
       "name": "CodeQL",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202944063
+      }
     },
     {
+      "id": 160364364775,
       "name": "dependabot",
       "status": "completed",
-      "conclusion": "skipped"
+      "conclusion": "skipped",
+      "check_suite": {
+        "id": 140202529090
+      }
     },
     {
+      "id": 160364364257,
       "name": "Hold",
       "status": "completed",
-      "conclusion": "skipped"
+      "conclusion": "skipped",
+      "check_suite": {
+        "id": 140202529090
+      }
     },
     {
+      "id": 160364362337,
       "name": "Standard (REPO-STANDARD v4) / pull request title (C1)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364362332,
       "name": "Gitleaks full-history scan / secrets-scan",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364362302,
       "name": "Data flow (every store has a vault row, every unit sandboxes its writes)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364362297,
       "name": "Tests (container-exporter, quota-share, ops-report, platform-contract)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364362288,
       "name": "Standard (REPO-STANDARD v4) / standard items",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364362230,
       "name": "Tests (notify-relay)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364362188,
       "name": "Changes (decrypt check inputs)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364362181,
       "name": "Tests (guard hook)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364362053,
       "name": "Pre-commit (gitleaks, yamllint, shellcheck, hadolint, ruff)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364361942,
       "name": "Crew limits (install and undo on a throwaway Docker)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202529029
+      }
     },
     {
+      "id": 160364361313,
       "name": "CodeQL (actions)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202528311
+      }
     },
     {
+      "id": 160364361068,
       "name": "CodeQL (python)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202528311
+      }
     },
     {
+      "id": 160364360820,
       "name": "CodeQL (javascript-typescript)",
       "status": "completed",
-      "conclusion": "success"
+      "conclusion": "success",
+      "check_suite": {
+        "id": 140202528311
+      }
     }
   ]
 }
