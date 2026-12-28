@@ -1,9 +1,9 @@
 # Repository gold standard
 
-Version 9.5.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.6.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.4.0, which
-checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.5.0, which
+added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
 warn for one release before it fails. Version 7 had added to G4 the title prefix on Dependabot's
@@ -201,6 +201,13 @@ For repositories that deploy.
 - [ ] **S3** `docs/runbook.md` is shaped as failure modes: one distinguishing check and one
       action each. *review*
 - [ ] **S4** A repository that runs untrusted code ships `docs/threat-model.md`. *review*
+- [ ] **S5** A running service reports its errors to the shared tracker (Bugsink on lifekit-vps)
+      through Sentry's own SDK for its language, a browser app through lifekit-common's shared
+      reporter. Its release is set to the deployed commit and it sends no personal data: no
+      names, emails, account numbers or request bodies. Each kept repository's failed runs on
+      `main` reach the owner's triage through a failed-run rule (a GitHub "A workflow run
+      fails" rule). *check* (a repository with a production compose file names `SENTRY_DSN` and
+      `SENTRY_RELEASE` in it, and a tracked manifest names Sentry's SDK; the rest is review)
 
 ## 9. UI and UX
 
@@ -229,6 +236,13 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.6.0 adds S5, error reporting for a running service, held by `check` in `standard.yml`.
+  A repository with a production compose file (a name that holds `compose` and `prod`) names
+  `SENTRY_DSN` and `SENTRY_RELEASE` in it, and a tracked manifest (`package.json`,
+  `pyproject.toml`, `requirements*.txt`, `uv.lock`, `go.mod`, a `.csproj` or
+  `Directory.Packages.props`) names Sentry's SDK. The check warns for each gap, and fails from
+  version 10 as every new item does; `S5:` waives it with a reason. A browser app, which has no
+  compose file, and the failed-run rule are judged in review. Version 9.6.0 changes no other rule.
 - Version 9.5.0 adds R3's CodeQL rule to the main ruleset of each public repository that runs CodeQL,
   with the settings finance-sentry's ruleset carries (FIS-99): tool CodeQL, security alerts at medium
   or higher, alerts at errors. The rule gates pull requests, and an alert holds one only where its
@@ -247,7 +261,7 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   repository adds the `merge_group` trigger, grants `pull-requests: read` to its standard call and
   requires `standard / landed subject (R1)`. Like the landing cap it fails at once, because only a queue
   runs it, so no pull request turns red until it adds the trigger. A repository that pins `standard.yml`
-  at an older tag gets the job when it moves its pin to `v9.5.0`.
+  at an older tag gets the job when it moves its pin to `v9.6.0`.
 - Version 9.2.0 adds A9's check of dangerous workflows before merge, held by `check` in the
   `dangerous workflows (A9)` job of `standard.yml`. It runs Scorecard's Dangerous-Workflow check, the
   one `health.yml` scores, on the pull request and on its base commit, and fails when the pull

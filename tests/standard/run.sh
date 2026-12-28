@@ -187,6 +187,23 @@ open('.github/workflows/deploy.yml','w').write(s[:s.index('  smoke:')])
 P"
 mutate T1-copied-secret-scan T1 'echo "      - run: curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks.tgz" >> .github/workflows/ci.yml'
 
+# S5 (version 9.6): a production compose file names the tracker's DSN and release variables and a
+# manifest names Sentry's SDK. A new item warns, so a gap exits 0 with a warning that names it.
+s5_compose='printf "services:\n  api:\n    environment:\n      SENTRY_DSN: \${SENTRY_DSN}\n      SENTRY_RELEASE: \${GIT_SHA}\n" > docker-compose.prod.yml'
+s5_warns() { # s5_warns <name> <snippet> <text the warning holds>
+  mutate "$1" "" "$2"
+  if grep -q "^::warning file=[^,]*,title=S5 (new)::.*$3" <<<"$LAST_OUT"; then echo "ok   $1 warns"; else echo "FAIL $1 printed no S5 warning holding '$3'"; fails=$((fails + 1)); fi
+}
+mutate S5-dsn-release-and-npm-sdk-pass "" "$s5_compose; printf '{\"dependencies\":{\"@sentry/node\":\"9.1.0\"}}' > package.json"
+mutate S5-python-sdk-passes "" "$s5_compose; printf '[project]\ndependencies = [\"sentry-sdk[fastapi]>=2\"]\n' > pyproject.toml"
+mutate S5-nuget-sdk-passes "" "$s5_compose; printf '<Project><ItemGroup><PackageReference Include=\"Sentry.AspNetCore\" Version=\"5.0.0\" /></ItemGroup></Project>' > App.csproj"
+mutate S5-no-production-compose-passes "" 'printf "services: {}\n" > docker-compose.yml'
+s5_warns S5-compose-without-dsn 'printf "services:\n  api:\n    image: x\n    environment:\n      SENTRY_RELEASE: a\n" > compose.prod.yml; printf "{\"dependencies\":{\"@sentry/node\":\"9\"}}" > package.json' "does not name SENTRY_DSN"
+s5_warns S5-compose-without-release 'printf "services:\n  api:\n    environment:\n      SENTRY_DSN: x\n" > compose.prod.yml; printf "{\"dependencies\":{\"@sentry/node\":\"9\"}}" > package.json' "does not name SENTRY_RELEASE"
+s5_warns S5-compose-without-sdk "$s5_compose; printf '{\"dependencies\":{\"express\":\"5\"}}' > package.json" "no manifest names Sentry's SDK"
+mutate S5-waiver-holds-and-is-not-stale "" 'printf "services: {}\n" > compose.prod.yml' WAIVERS="S5: a batch job that has no errors to report"
+if grep -q 'S5 waived' <<<"$LAST_OUT" && ! grep -q 'Stale waiver' <<<"$LAST_OUT" && ! grep -q 'title=S5' <<<"$LAST_OUT"; then echo "ok   S5 waiver prints and is not stale"; else echo "FAIL S5 waiver"; fails=$((fails + 1)); fi
+
 # K3 exceptions: a listed file passes at its listed length and fails once it grows.
 mutate K3-listed-exception-holds "" 'for i in $(seq 1 1100); do echo "const a$i = $i;"; done > big.ts' K3_EXCEPTIONS="big.ts=1100"
 mutate K3-listed-exception-grew K3 'for i in $(seq 1 1101); do echo "const a$i = $i;"; done > big.ts' K3_EXCEPTIONS="big.ts=1100"
