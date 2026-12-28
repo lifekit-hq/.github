@@ -32,7 +32,7 @@ name: Explore (reusable)
 #   explore:
 #     permissions:
 #       contents: read
-#     uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.9.0
+#     uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.10.0
 #     with:
 #       compose-file: compose.explore.yml
 #       load-data: scripts/load-test-data.sh
@@ -82,7 +82,7 @@ on:
         description: "The tag whose drivers to run. Callers leave it unset: the default is this workflow's own exact release tag. It exists so the self-test can run the commit under test."
         required: false
         type: string
-        default: "v9.9.0"
+        default: "v9.10.0"
 
 permissions: {}
 

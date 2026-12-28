@@ -12,7 +12,7 @@ name: Harness sync (reusable)
 #   harness-sync:
 #     permissions:
 #       contents: read
-#     uses: lifekit-hq/.github/.github/workflows/harness-sync.yml@v9.8.0
+#     uses: lifekit-hq/.github/.github/workflows/harness-sync.yml@v9.10.0
 #     with:
 #       app-id: ${{ vars.RELEASE_APP_ID }}
 #     secrets:
@@ -34,7 +34,7 @@ on:
         description: "The tag the copy comes from. Callers leave it unset: the default is this workflow's own exact release tag, bumped in the same change that cuts a release."
         required: false
         type: string
-        default: "v9.8.0"
+        default: "v9.10.0"
       runner:
         description: "JSON runs-on value, e.g. \"ubuntu-24.04\" or [\"self-hosted\", \"linux\"]"
         required: false

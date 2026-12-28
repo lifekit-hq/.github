@@ -214,7 +214,7 @@ mutate K3-listed-exception-file-gone K3 'true' K3_EXCEPTIONS="gone.ts=1100"
 # G10 (version 9.8): a repository with a user interface calls the shared explore.yml from a scheduled
 # workflow. A new item warns, so a missing call exits 0 with a warning that names it. Intent: the
 # overnight-run part of LIHG-88's plan (a warning item for ui: true repositories that call it nightly).
-g10_caller='printf "name: Explore\non:\n  schedule:\n    - cron: \"0 2 * * *\"\n      timezone: Europe/Dublin\npermissions: {}\njobs:\n  explore:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.9.0\n    with:\n      compose-file: compose.yml\n" > .github/workflows/explore.yml'
+g10_caller='printf "name: Explore\non:\n  schedule:\n    - cron: \"0 2 * * *\"\n      timezone: Europe/Dublin\npermissions: {}\njobs:\n  explore:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.10.0\n    with:\n      compose-file: compose.yml\n" > .github/workflows/explore.yml'
 g10_ui='printf "# Product\n" > PRODUCT.md; printf "# Design\n" > DESIGN.md'
 mutate G10-ui-with-nightly-explore-passes "" "$g10_ui; $g10_caller" UI=true
 mutate G10-ui-without-explore-warns "" "$g10_ui" UI=true
@@ -227,7 +227,7 @@ if ! grep -q 'G10' <<<"$LAST_OUT"; then echo "ok   G10 is silent without a user 
 # U4 (version 9.9): a repository with a user interface calls the shared lighthouse.yml from a workflow
 # triggered by pull_request. It warns until the next major. Intent: the page-api-numbers part of
 # LIHG-88's plan (page scores on a pull request, warning first).
-u4_caller='printf "name: Lighthouse\non:\n  pull_request:\n    paths: [frontend/**]\nconcurrency:\n  group: lh\npermissions: {}\njobs:\n  lighthouse:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.9.0\n    with:\n      serve: npm start\n" > .github/workflows/lighthouse.yml'
+u4_caller='printf "name: Lighthouse\non:\n  pull_request:\n    paths: [frontend/**]\nconcurrency:\n  group: lh\npermissions: {}\njobs:\n  lighthouse:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.10.0\n    with:\n      serve: npm start\n" > .github/workflows/lighthouse.yml'
 u4_warns() { # u4_warns <name> <setup> <expected warning, or empty for none>
   mutate "$1" "" "$g10_ui; $2" UI=true
   if [[ -n "$3" ]]; then
@@ -356,7 +356,7 @@ f7_warns F7-retired-home-in-agents-md-warns 'printf "\n- Retro cycle: see fleet-
 mutate F7-waiver-holds-and-is-not-stale "" "$f7_stop" WAIVERS="F7: gate moves to CI next month"
 if grep -q 'F7 waived' <<<"$LAST_OUT" && ! grep -q 'title=F7' <<<"$LAST_OUT" && ! grep -q 'Stale waiver' <<<"$LAST_OUT"; then echo "ok   F7 waiver prints and is not stale"; else echo "FAIL F7 waiver"; fails=$((fails + 1)); fi
 
-# F7 (new in 9.8.0): the copy of the shared harness skill equals the copy at the pinned tag. It warns
+# F7 (new in 9.10.0): the copy of the shared harness skill equals the copy at the pinned tag. It warns
 # (the run passes) and names the path: intent is the task's goal, "a warning check that the copy matches
 # the pinned tag's, and the check names a stale copy". The copy comes from this repository's own skill.
 f7_warnings() { # <copy dir>: the F7 warning lines check.sh prints for it

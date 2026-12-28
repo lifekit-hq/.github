@@ -1,8 +1,8 @@
 # Repository gold standard
 
-Version 9.9.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.10.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.8.0, which added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.9.0, which added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
 added S5, error reporting for a running service; version 9.5.0 had added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
@@ -302,7 +302,7 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
-- Version 9.8.0 adds the shared bug workflow, `.agents/skills/fix-a-defect/SKILL.md`, and the way it
+- Version 9.10.0 adds the shared bug workflow, `.agents/skills/fix-a-defect/SKILL.md`, and the way it
   reaches a repository. Its steps are detect, triage, reproduce, fix the class, verify and learn. A
   repository calls the new `harness-sync.yml` weekly and on demand with the release bot app's id and
   key; each run opens or updates one pull request that copies the skill folder at the caller's pinned
@@ -311,7 +311,7 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   an ignore file in every repository to stay on one folder, and a file the copy drops stays unless
   its non-default force-deletion option is set. F7 gains a warning, run in
   `check`, for a missing or changed copy; it fails from version 10 like every new item, and `F7:`
-  waives it with a reason. Version 9.8.0 changes no other rule.
+  waives it with a reason. Version 9.10.0 changes no other rule.
 - Version 9.9.0 adds U4, page scores, and S6, service levels, and the shared `lighthouse.yml` and
   a k6 step in `explore.yml`. `check` in `standard.yml` warns when a repository with `ui: true` calls
   no `lighthouse.yml` from a workflow triggered by `pull_request`, and warns on a script named
