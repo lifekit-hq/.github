@@ -1,7 +1,12 @@
 // The stand-in app of explore.yml's self-test: a static page and a small items API described by
 // an OpenAPI document. BUG=1 makes GET /api/items/{id} answer 500 for a negative id, the kind of
-// input the API fuzz must find. /api/ping answers at once and /api/slow after one second: the read
-// routes the load step passes on and fails on.
+// input the API fuzz must find. The id declares minimum 0, so a negative id breaks the schema and
+// Schemathesis aims its schema-breaking cases at it: the coverage phase sends -1, just below the
+// minimum, and with seed 1 the fuzzing phase's first round sends -1 too. Without the minimum a
+// negative id is one valid value among many: the first fuzzing round sends none, and only the
+// time-budgeted stateful phase may chance on one, which a slow or busy machine misses.
+// /api/ping answers at once and /api/slow after one second: the read routes the load step passes
+// on and fails on.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +36,7 @@ const spec = {
     '/api/items/{id}': {
       get: {
         operationId: 'getItem',
-        parameters: [{name: 'id', in: 'path', required: true, schema: {type: 'integer'}}],
+        parameters: [{name: 'id', in: 'path', required: true, schema: {type: 'integer', minimum: 0}}],
         responses: {
           200: {description: 'found', content: {'application/json': {schema: item}}},
           404: {description: 'unknown', content: {'application/json': {schema: problem}}},
