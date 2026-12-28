@@ -6,6 +6,9 @@
 # load-data     the command that loads the test data into the running stack; BASE_URL is set
 # sign-in       the command that signs in the test user; it writes a Playwright storage state to
 #               $EXPLORE_STATE and, for the API, a bearer token to $EXPLORE_TOKEN_FILE
+# read-routes   for an app with an API (S6): the GET routes, one per line, that a k6 step loads at 20
+#               requests per second for 60 s; it fails above a p95 of 500 ms or 0.5% of 5xx answers.
+#               Leave it out and the step is skipped.
 name: Explore
 
 on:
@@ -25,11 +28,13 @@ jobs:
   explore:
     permissions:
       contents: read
-    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.8.0
+    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.9.0
     with:
       compose-file: compose.explore.yml
       load-data: scripts/load-test-data.sh
       base-url: http://localhost:8080
       openapi-url: http://localhost:8080/openapi.json
       sign-in: node scripts/explore-sign-in.mjs
+      read-routes: |
+        /api/items
       seed: ${{ inputs.seed }}

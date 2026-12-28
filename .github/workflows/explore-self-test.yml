@@ -2,8 +2,8 @@ name: Explore self-test
 
 # Runs explore.yml's drivers from the same commit: tests/explore/run.sh holds the cases (a page that
 # throws after a three-step path fails and shrinks to those steps, and passes with the throw removed;
-# an API fuzz that fails on a 5xx), and the second job calls the shared workflow itself against a
-# throwaway stack. It runs only when the workflow, the drivers or the test change, since it installs
+# an API fuzz that fails on a 5xx; a load step that fails on a route that waits 1 s), and the second
+# job calls the shared workflow itself against a throwaway stack. It runs only when the workflow, the drivers or the test change, since it installs
 # a browser.
 
 on:
@@ -44,6 +44,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: "2.4.0"
       - name: Install the drivers
         run: |
           npm ci --prefix explore
@@ -64,4 +67,5 @@ jobs:
       sign-in: ":"
       base-url: http://localhost:8080
       openapi-url: http://localhost:8080/openapi.json
+      read-routes: /api/ping
       minutes: 1

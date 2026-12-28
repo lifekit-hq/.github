@@ -214,7 +214,7 @@ mutate K3-listed-exception-file-gone K3 'true' K3_EXCEPTIONS="gone.ts=1100"
 # G10 (version 9.8): a repository with a user interface calls the shared explore.yml from a scheduled
 # workflow. A new item warns, so a missing call exits 0 with a warning that names it. Intent: the
 # overnight-run part of LIHG-88's plan (a warning item for ui: true repositories that call it nightly).
-g10_caller='printf "name: Explore\non:\n  schedule:\n    - cron: \"0 2 * * *\"\n      timezone: Europe/Dublin\npermissions: {}\njobs:\n  explore:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.8.0\n    with:\n      compose-file: compose.yml\n" > .github/workflows/explore.yml'
+g10_caller='printf "name: Explore\non:\n  schedule:\n    - cron: \"0 2 * * *\"\n      timezone: Europe/Dublin\npermissions: {}\njobs:\n  explore:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.9.0\n    with:\n      compose-file: compose.yml\n" > .github/workflows/explore.yml'
 g10_ui='printf "# Product\n" > PRODUCT.md; printf "# Design\n" > DESIGN.md'
 mutate G10-ui-with-nightly-explore-passes "" "$g10_ui; $g10_caller" UI=true
 mutate G10-ui-without-explore-warns "" "$g10_ui" UI=true
@@ -223,6 +223,26 @@ mutate G10-ui-explore-not-scheduled-warns "" "$g10_ui; $g10_caller; sed -i '/sch
 if grep -q '^::warning file=[^,]*,title=G10 (new)::' <<<"$LAST_OUT"; then echo "ok   G10 unscheduled call warns"; else echo "FAIL G10 unscheduled call printed no warning"; fails=$((fails + 1)); fi
 mutate G10-no-ui-needs-no-explore-passes "" "true"
 if ! grep -q 'G10' <<<"$LAST_OUT"; then echo "ok   G10 is silent without a user interface"; else echo "FAIL G10 spoke without ui: true"; fails=$((fails + 1)); fi
+
+# U4 (version 9.9): a repository with a user interface calls the shared lighthouse.yml from a workflow
+# triggered by pull_request. It warns until the next major. Intent: the page-api-numbers part of
+# LIHG-88's plan (page scores on a pull request, warning first).
+u4_caller='printf "name: Lighthouse\non:\n  pull_request:\n    paths: [frontend/**]\nconcurrency:\n  group: lh\npermissions: {}\njobs:\n  lighthouse:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.9.0\n    with:\n      serve: npm start\n" > .github/workflows/lighthouse.yml'
+u4_warns() { # u4_warns <name> <setup> <expected warning, or empty for none>
+  mutate "$1" "" "$g10_ui; $2" UI=true
+  if [[ -n "$3" ]]; then
+    if grep -q "^::warning file=[^,]*,title=U4 (new)::.*$3" <<<"$LAST_OUT"; then echo "ok   $1 warns"; else echo "FAIL $1 printed no U4 warning"; fails=$((fails + 1)); fi
+  elif ! grep -q 'title=U4' <<<"$LAST_OUT"; then echo "ok   $1 is silent"; else echo "FAIL $1 spoke"; fails=$((fails + 1)); fi
+}
+u4_warns U4-ui-with-lighthouse-on-pull-requests-passes "$u4_caller" ""
+u4_warns U4-ui-without-lighthouse-warns "true" "lighthouse.yml"
+u4_warns U4-ui-lighthouse-not-on-pull-requests-warns "$u4_caller; sed -i 's/pull_request:/schedule:/; s/    paths: \[frontend\/\*\*\]/    - cron: \"0 2 * * *\"/' .github/workflows/lighthouse.yml" "lighthouse.yml"
+mutate U4-no-ui-needs-no-lighthouse-passes "" "true"
+if ! grep -q 'U4' <<<"$LAST_OUT"; then echo "ok   U4 is silent without a user interface"; else echo "FAIL U4 spoke without ui: true"; fails=$((fails + 1)); fi
+
+# T1's known copy of lighthouse.yml: finance-sentry's frontend/scripts/measure-lcp.mjs warns until the next major.
+mutate T1-measure-lcp-script-warns "" 'mkdir -p frontend/scripts; printf "// cold /login LCP gate\n" > frontend/scripts/measure-lcp.mjs'
+if grep -q '^::warning file=frontend/scripts/measure-lcp.mjs,title=T1 (new)::' <<<"$LAST_OUT"; then echo "ok   T1 warns on measure-lcp.mjs"; else echo "FAIL T1 printed no warning for measure-lcp.mjs"; fails=$((fails + 1)); fi
 
 # Waivers: one with a reason turns a failure into a printed line; one without fails; one for an item that passes warns.
 mutate waiver-with-reason-passes-and-prints "" "rm VISION.md; sed -i 's/ See \[VISION.md\](VISION.md)\.//' AGENTS.md" WAIVERS="F4: vision lands with the adoption change"

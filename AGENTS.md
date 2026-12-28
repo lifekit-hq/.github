@@ -10,7 +10,7 @@ community-health defaults. Every kept repository calls what is built here. See [
 ```bash
 # Check: what CI runs. Needs actionlint, shellcheck and alint (standard/install-alint.sh installs it) and yq (standard/install-yq.sh).
 actionlint .github/workflows/*.yml
-shellcheck standard/*.sh tests/standard/*.sh tests/smoke/*.sh tests/explore/*.sh explore/*.sh explore/api-fuzz/*.sh
+shellcheck standard/*.sh tests/standard/*.sh tests/smoke/*.sh tests/explore/*.sh explore/*.sh explore/api-fuzz/*.sh tests/lighthouse/*.sh
 tests/standard/install.sh
 tests/standard/dependabot-merge.sh
 tests/standard/major-cap.sh
@@ -19,17 +19,20 @@ YQ="$(standard/install-yq.sh | tail -1)" tests/standard/weekly-release.sh
 ALINT="$(standard/install-alint.sh | tail -1)" YQ="$(standard/install-yq.sh | tail -1)" tests/standard/run.sh
 # When smoke.yml or tests/smoke/ change; needs docker.
 YQ="$(standard/install-yq.sh | tail -1)" tests/smoke/run.sh
-# When explore.yml, explore/ or tests/explore/ change; needs node 22, python3 and a Playwright chromium (npm ci --prefix explore).
+# When explore.yml, explore/ or tests/explore/ change; needs k6, node 22, python3 and a Playwright chromium (npm ci --prefix explore).
 tests/explore/run.sh
+# When lighthouse.yml, lighthouse/ or tests/lighthouse/ change; needs node 22 and Chrome (CHROME_PATH names it; npm ci --prefix lighthouse).
+tests/lighthouse/run.sh
 ```
 
 ## Where truth lives
 
 - The standard: [REPO-STANDARD.md](REPO-STANDARD.md). Its machine-held items are `standard/alint.yml`, `standard/check.sh` and A6's cap on majors, `standard/major-cap.sh`, and A9's Dangerous-Workflow finding added by a pull request, `standard/dangerous-workflow.sh`; `standard/health.sh` judges the health items.
-- Shared workflows: `.github/workflows/` (`standard`, `health`, `dependabot-auto-merge`, `secrets-scan`, `release-please`, `weekly-release`, `smoke`, `explore`, `python-ci`).
+- Shared workflows: `.github/workflows/` (`standard`, `health`, `dependabot-auto-merge`, `secrets-scan`, `release-please`, `weekly-release`, `smoke`, `explore`, `lighthouse`, `python-ci`).
 - Starting points for a repository: [templates/AGENTS.md](templates/AGENTS.md), [templates/VISION.md](templates/VISION.md) and [templates/README.md](templates/README.md).
 - Fixtures for the self-test: `tests/standard/fixtures/`, each taken from a real repository.
 - The explore drivers: `explore/` holds the random user (Playwright steered by fast-check) and the API fuzz (Schemathesis, pinned by hash), checked out at `explore.yml`'s `standard-ref` as `standard.yml` checks out its scripts. `tests/explore/run.sh` fails a page that throws after a three-step path, expects the shrink to those three steps and a pass without the throw; `.github/workflows/explore-self-test.yml` runs it and calls `explore.yml` on a throwaway stack.
+- The Lighthouse driver: `lighthouse/` holds `run.mjs` (three Lighthouse CI runs per page, the median judged against U4's targets and the floors in the caller's `lighthouserc.json`), checked out at `lighthouse.yml`'s `standard-ref`. `tests/lighthouse/run.sh` passes a healthy page, fails the same page with a 3 s main-thread block against its floor and fails a lowered floor; `.github/workflows/lighthouse-self-test.yml` runs it and calls `lighthouse.yml` on the healthy page.
 - The smoke self-test: `tests/smoke/run.sh` runs `smoke.yml`'s steps with the failing journey beside it and reads what the upload would take. `.github/workflows/smoke-self-test.yml` runs it in CI when either changes; locally it needs docker.
 
 ## Held paths

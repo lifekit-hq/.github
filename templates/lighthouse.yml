@@ -1,0 +1,35 @@
+# Copy to .github/workflows/lighthouse.yml (REPO-STANDARD.md U4). A frontend's pull requests that
+# change it are measured by Lighthouse CI: three runs per page, mobile, the median judged against
+# the targets and the floors in lighthouserc.json beside the app (in working-directory).
+#
+# build, serve  the commands the repository's CI already builds and serves the app with
+# pages         the paths to measure, one per line, each served without sign-in
+# noindex-pages  the listed pages that answer noindex (a signed-in page); their SEO is not read
+name: Lighthouse
+
+on:
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "lighthouserc.json"
+      - ".github/workflows/lighthouse.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  lighthouse:
+    permissions:
+      contents: read
+    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.9.0
+    with:
+      working-directory: frontend
+      build: npm ci && npm run build
+      serve: npm run preview -- --port 4173
+      base-url: http://localhost:4173
+      pages: |
+        /
+        /login

@@ -13,6 +13,12 @@ name: Explore (reusable)
 #   API fuzz     Schemathesis, pinned by hash (explore/api-fuzz), in stateful mode against the
 #                OpenAPI document; fails on a 5xx or an answer that breaks the schema.
 #
+#   load         k6 (explore/load), when the caller lists read routes: a constant arrival rate of 20
+#                requests per second for 60 s on them. It fails when the 95th percentile of the
+#                response time passes 500 ms or more than 0.5% of the answers are 5xx, and prints the
+#                requests per second it reached (REPO-STANDARD.md S6 holds the same numbers over 30
+#                days in production).
+#
 # A failed run keeps the Playwright trace and the stack's error logs as an artifact, scrubbed of
 # the sign-in's values. A failed run on main reaches triage through the caller's S5 failed-run rule.
 # Gremlins.js was checked and skipped: its last release is from 2020 and it never fails a run.
@@ -26,7 +32,7 @@ name: Explore (reusable)
 #   explore:
 #     permissions:
 #       contents: read
-#     uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.8.0
+#     uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.9.0
 #     with:
 #       compose-file: compose.explore.yml
 #       load-data: scripts/load-test-data.sh
@@ -57,6 +63,11 @@ on:
         description: "The command that signs in the stack's test user (see the header)"
         required: true
         type: string
+      read-routes:
+        description: "The paths of the app's read routes, one per line (GET only, answered without side effects); empty skips the load step"
+        required: false
+        type: string
+        default: ""
       minutes:
         description: "The time budget of each driver, in minutes; at most 60, since each job stops at 90 minutes counting setup and shrinking"
         required: false
@@ -71,7 +82,7 @@ on:
         description: "The tag whose drivers to run. Callers leave it unset: the default is this workflow's own exact release tag. It exists so the self-test can run the commit under test."
         required: false
         type: string
-        default: "v9.8.0"
+        default: "v9.9.0"
 
 permissions: {}
 
@@ -167,3 +178,52 @@ jobs:
           compose-file: ${{ inputs.compose-file }}
           failed: ${{ job.status == 'failure' }}
           artifact: explore-api-fuzz
+
+  load:
+    name: read-route load
+    if: inputs.read-routes != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      EXPLORE_BASE_URL: ${{ inputs.base-url }}
+      EXPLORE_READ_ROUTES: ${{ inputs.read-routes }}
+      EXPLORE_RESULTS: ${{ github.workspace }}/explore-results
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          persist-credentials: false
+      - name: Refuse a target that is not on this runner
+        env:
+          BASE_URL: ${{ inputs.base-url }}
+          OPENAPI_URL: ${{ inputs.openapi-url }}
+        run: .standard/explore/local-only.sh "$BASE_URL" "$OPENAPI_URL"
+      - uses: ./.standard/explore/stack
+        with:
+          compose-file: ${{ inputs.compose-file }}
+          load-data: ${{ inputs.load-data }}
+          sign-in: ${{ inputs.sign-in }}
+          base-url: ${{ inputs.base-url }}
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: "2.4.0"
+      - name: Load the read routes
+        run: |
+          mkdir -p "$EXPLORE_RESULTS"
+          status=0
+          k6 run --quiet .standard/explore/load/read-routes.js || status=$?
+          [[ -f "$EXPLORE_RESULTS/load-summary.md" ]] && cat "$EXPLORE_RESULTS/load-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - uses: ./.standard/explore/finish
+        if: always()
+        with:
+          compose-file: ${{ inputs.compose-file }}
+          failed: ${{ job.status == 'failure' }}
+          artifact: explore-load

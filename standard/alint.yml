@@ -185,6 +185,14 @@ rules:
     level: error
     message: "T1: this workflow re-implements shared tooling (secret scan, release-please, merge class); call lifekit-hq/.github instead"
 
+  # A script that measures a page's load is a copy of lighthouse.yml (U4): finance-sentry's
+  # frontend/scripts/measure-lcp.mjs is the known one. It warns until the next major.
+  - id: T1-page-load-script
+    kind: file_absent
+    paths: ["**/measure-lcp.mjs", "!**/node_modules/**"]
+    level: warning
+    message: "T1: a script that measures page load (measure-lcp.mjs) copies lighthouse.yml's Lighthouse CI run; call the shared lighthouse.yml and keep its numbers in lighthouserc.json (REPO-STANDARD.md, U4)"
+
   # F7 (new in 9.7.0): AGENTS.md points to no retired home. The rule only warns until the next
   # major; check.sh reads a warning-level result as add_new.
   - id: F7-retired-names
