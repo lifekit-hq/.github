@@ -10,8 +10,10 @@ name: Explore (reusable)
 #                console error, a response of 500 or above, or an empty main region. fast-check
 #                shrinks a failure to the shortest path; the run prints the seed, the path and the
 #                one command that replays it.
-#   API fuzz     Schemathesis, pinned by hash (explore/api-fuzz), in stateful mode against the
-#                OpenAPI document; fails on a 5xx or an answer that breaks the schema.
+#   API fuzz     Schemathesis, pinned by hash (explore/api-fuzz), against the OpenAPI document: a
+#                coverage pass of its boundary and schema-breaking values outside the time budget,
+#                then stateful mode for the budget; fails on a 5xx or an answer that breaks the
+#                schema.
 #
 #   load         k6 (explore/load), when the caller lists read routes: a constant arrival rate of 20
 #                requests per second for 60 s on them. It fails when the 95th percentile of the
@@ -32,7 +34,7 @@ name: Explore (reusable)
 #   explore:
 #     permissions:
 #       contents: read
-#     uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.11.3
+#     uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.11.4
 #     with:
 #       compose-file: compose.explore.yml
 #       load-data: scripts/load-test-data.sh
@@ -69,7 +71,7 @@ on:
         type: string
         default: ""
       minutes:
-        description: "The time budget of each driver, in minutes; at most 60, since each job stops at 90 minutes counting setup and shrinking"
+        description: "The time budget of each driver, in minutes; at most 60, since each job stops at 90 minutes counting setup, the API fuzz's coverage pass and shrinking"
         required: false
         type: number
         default: 20
@@ -82,7 +84,7 @@ on:
         description: "The tag whose drivers to run. Callers leave it unset: the default is this workflow's own exact release tag. It exists so the self-test can run the commit under test."
         required: false
         type: string
-        default: "v9.11.3"
+        default: "v9.11.4"
 
 permissions: {}
 

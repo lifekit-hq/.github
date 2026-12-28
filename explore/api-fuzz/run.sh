@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# The API fuzz of explore.yml: Schemathesis, pinned by hash in requirements.txt, in stateful mode
-# against the app's OpenAPI document. A 5xx answer or an answer that breaks its schema fails the run.
+# The API fuzz of explore.yml: Schemathesis, pinned by hash in requirements.txt, against the app's
+# OpenAPI document. A coverage pass sends the document's boundary and schema-breaking values, then
+# the time-budgeted run fuzzes it in stateful mode. A 5xx answer or an answer that breaks its schema
+# fails the run.
 #
 #   EXPLORE_OPENAPI_URL=http://localhost:8080/openapi.json [EXPLORE_TOKEN_FILE=token] \
 #   [EXPLORE_MINUTES=20] [EXPLORE_SEED=7] [EXPLORE_RESULTS=explore-results] explore/api-fuzz/run.sh
@@ -20,9 +22,7 @@ python3 -m venv "$venv"
 
 args=(
   --checks "not_a_server_error,response_schema_conformance"
-  --phases "examples,coverage,fuzzing,stateful"
   --seed "$seed"
-  --max-time "$((minutes * 60))"
   --no-color
 )
 # The sign-in step's token, if it wrote one, goes in as a bearer header.
@@ -33,7 +33,14 @@ fi
 [[ -n "${EXPLORE_API_BASE_URL:-}" ]] && args+=(--url "$EXPLORE_API_BASE_URL")
 
 status=0
-"$venv/bin/schemathesis" run "$url" "${args[@]}" 2>&1 | tee "$results/api-fuzz.log" || status=$?
+# The coverage pass runs without the time budget: its cases come from the document alone, so every
+# run sends all of them whatever the machine's speed. Under --max-time Schemathesis gives coverage
+# only a share of the budget (a third, with fuzzing and stateful testing queued behind it), and a
+# slow or busy machine runs out of it before the boundary values.
+"$venv/bin/schemathesis" run "$url" "${args[@]}" --phases "examples,coverage" 2>&1 |
+  tee "$results/api-fuzz.log" || status=$?
+"$venv/bin/schemathesis" run "$url" "${args[@]}" --phases "examples,coverage,fuzzing,stateful" \
+  --max-time "$((minutes * 60))" 2>&1 | tee -a "$results/api-fuzz.log" || status=$?
 if ((status != 0)); then
   {
     echo "API FUZZ FAILED (seed $seed). Replay with the same seed:"
