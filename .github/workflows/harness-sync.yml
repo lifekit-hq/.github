@@ -7,7 +7,7 @@ name: Harness sync (reusable)
 # actions-template-sync is not used. The pull request is made with the release bot GitHub
 # App's token, never GITHUB_TOKEN, so its pushes run the caller's pull request checks.
 #
-# Call it weekly and on demand; the caller grants contents and pull-requests write:
+# Call it weekly and on demand; the caller grants contents: read, since the app token does every write:
 #
 #   harness-sync:
 #     permissions:
@@ -65,7 +65,10 @@ jobs:
         id: base
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: echo "name=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)" >> "$GITHUB_OUTPUT"
+        run: |
+          # Assigned first: inside echo "$(...)" a failed read would exit 0 and fall back silently.
+          name=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
         with:
