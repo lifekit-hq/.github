@@ -35,7 +35,11 @@ permissions: {}
 jobs:
   release:
     runs-on: ${{ fromJSON(inputs.runner) }}
-    timeout-minutes: 10
+    # The timeout is the only bound on the wait for the release commit's checks. After the job
+    # updates a branch behind main, the new commit's checks run in full: about 13 minutes for one
+    # caller and 28 for the slowest, more when every caller's Monday run queues for runners at once.
+    # tests/standard/weekly-release.sh replays both at their recorded pace against this value.
+    timeout-minutes: 60
     permissions:
       contents: write
       pull-requests: write
