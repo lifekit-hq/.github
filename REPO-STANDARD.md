@@ -314,8 +314,10 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   one commit marked `[dependabot skip]` so Dependabot keeps rebasing the pull request. It pushes
   nothing when the pin stays, when `standard.yml` is called at more than one tag, or when the
   repository holds no copy yet, which the weekly sync adopts. The run that push starts keeps the
-  decision made on Dependabot's commit. A repository already calling `dependabot-auto-merge.yml`
-  needs no change: the job runs once its pin reaches 9.11.3. Version 9.11.3 changes no rule.
+  decision made on Dependabot's commit. A weekly sync that finds the copy already current closes its
+  own open pull request, which would otherwise put an older copy back. A repository already calling
+  `dependabot-auto-merge.yml` needs no change: the job runs once its pin reaches 9.11.3. Version
+  9.11.3 changes no rule.
 - Version 9.11.2 changes no rule. It fixes S2's `smoke.yml`, whose five-minute job limit also had to
   hold the checkout, the browser image and the npm install, so a first smoke after a deploy, with a
   failed first try and a retry that signs in again, was cancelled with a journey unfinished, and a

@@ -8,7 +8,8 @@
 #   standard/harness-sync.sh bump  <target-root>
 #
 # check prints one "path: reason" line per difference and exits 1 when there is any.
-# sync writes the copy, commits it on one branch of the target and opens or updates one pull request.
+# sync writes the copy, commits it on one branch of the target and opens or updates one pull request;
+# when the base already holds the copy it closes that pull request if one is open.
 # Environment for sync: REF (the release tag the copy comes from), BASE (the pull request's base
 # branch, default main), BRANCH (default harness-sync/<skill>), GH_TOKEN for gh and git's push.
 #
@@ -81,6 +82,7 @@ write_copy() {
 
 sync() {
   local ref=${REF:?REF is the release tag the copy comes from} base=${BASE:-main} open
+  local branch=${BRANCH:-harness-sync/${skills[0]}}
   cd "$dst"
   # The copy is written on the base branch's tree, so a current copy leaves nothing to commit.
   # -f: a repository may ignore these paths (lifekit-stack ignores /.claude/skills); git add refuses
@@ -89,9 +91,14 @@ sync() {
   git add -f -A -- "${paths[@]}"
   if git diff --cached --quiet -- "${paths[@]}"; then
     echo "harness copy is current at $ref"
+    # A copy that reached the base another way, such as on a Dependabot pin bump, leaves an open sync
+    # pull request behind it, and merging that would put an older copy back.
+    open=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+    if [[ -n "$open" ]]; then
+      gh pr close "$open" --delete-branch --comment "The copy on $base is already current at $ref, so this pull request is no longer needed."
+    fi
     return 0
   fi
-  local branch=${BRANCH:-harness-sync/${skills[0]}}
   git checkout -q -B "$branch"
   git commit -q -m "chore(harness): sync ${skills[*]} at $ref"
   # The branch holds only this sync, so a newer tag replaces the open pull request's commit.

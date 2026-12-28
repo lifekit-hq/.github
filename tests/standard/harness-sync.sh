@@ -60,7 +60,16 @@ expect "check passes after sync" "" "$("$sync" check "$source_root" "$work/repo"
 git checkout -q main && git merge -q --ff-only harness-sync/fix-a-defect && git push -q origin main
 : >"$GH_LOG"
 REF=v9.8.0 "$sync" sync "$source_root" "$work/repo"
-expect "a current copy opens nothing" "" "$(cat "$GH_LOG")"
+expect "a current copy opens nothing" "pr list --head harness-sync/fix-a-defect --state open --json number --jq .[0].number // empty" "$(cat "$GH_LOG")"
+
+# A copy that reached the default branch another way, as on a Dependabot pin bump, closes the sync
+# pull request still open behind it, which would put an older copy back.
+echo 5 >"$GH_OPEN"
+: >"$GH_LOG"
+REF=v9.8.0 "$sync" sync "$source_root" "$work/repo"
+expect "an open sync pull request behind a current copy is closed" "1 0 0" \
+  "$(grep -c '^pr close 5 --delete-branch ' "$GH_LOG") $(grep -c '^pr create ' "$GH_LOG") $(grep -c '^pr edit ' "$GH_LOG")"
+rm -f "$GH_OPEN"
 
 # A hand-edited copy is named and replaced by the next sync, which edits the open pull request.
 printf 'edited by hand\n' >>.agents/skills/fix-a-defect/SKILL.md

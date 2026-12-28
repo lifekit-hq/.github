@@ -9,7 +9,8 @@ name: Harness sync (reusable)
 #
 # This weekly run reads the pin on the default branch, so it cannot move the copy on a Dependabot
 # pull request that moves the standard.yml pin, which F7 checks against the new tag. That half is
-# dependabot-auto-merge.yml's harness copy job, which pushes the copy onto that pull request.
+# dependabot-auto-merge.yml's harness copy job, which pushes the copy onto that pull request. A
+# weekly run that then finds the default branch's copy current closes its own open pull request.
 #
 # Call it weekly and on demand; the caller grants contents: read, since the app token does every write:
 #
