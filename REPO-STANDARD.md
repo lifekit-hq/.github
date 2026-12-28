@@ -1,8 +1,8 @@
 # Repository gold standard
 
-Version 9.6.1. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.7.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.6.0, which
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.6.1, which fixed the weekly release; version 9.6.0
 added S5, error reporting for a running service; version 9.5.0 had added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
@@ -12,12 +12,14 @@ had added Dependabot alerts and security updates in public repositories. Version
 grouping and merge rule to version 4, which had replaced version 3,
 which wrote every rule in its own words.
 
-This file is one layer of several. Rules that hold for all work live above it and are not
-restated here: the agent platform's own rules (changes land through a reviewed pull request
-at green, its test rules, consent before anything sensitive), the owner's standing directions,
-and the guard hook on the server. Facts of one project live below it, in that repository's
-`AGENTS.md`. Each rule is kept once, at the highest layer where it holds, and a rule broken
-twice gets a check instead of more words.
+A repository's rules live in two homes. Everything a repository needs to be built, checked,
+released, deployed and fixed lives in the repository or in a shared piece it pins: this standard,
+lifekit-common and the skills synced from lifekit-hq/.github. Its `AGENTS.md`, `.agents/skills`,
+git hooks, agent hooks and CI carry them, so a person or an agent with no agent platform follows
+them (F7). Facts of one project live in that repository's `AGENTS.md`. What only the platform's
+crew does, such as how it asks the owner, consents, schedules and reports, lives in the platform
+and the owner's standing directions, and no repository depends on it. Each rule is kept once, at
+the highest layer where it holds, and a rule broken twice gets a check instead of more words.
 
 Each item says how it is held:
 
@@ -90,6 +92,16 @@ Each kind of release has one test: does an app have to change anything? Only a y
 - [ ] **F5** `CONTEXT.md` is the domain glossary; code, docs and agents use its words. *check*
 - [ ] **F6** A procedure agents repeat (a release step, screen baselines, a new module) is a skill
       in `.agents/skills/<name>/SKILL.md`, not prose in `AGENTS.md`. *review*
+- [ ] **F7** Self-contained harness: every rule a repository needs to be built, checked,
+      released, deployed and fixed lives in it or in a shared piece it pins (this standard,
+      lifekit-common, synced skills): `AGENTS.md`, `.agents/skills`, git hooks, agent hooks and CI.
+      `AGENTS.md` points to no retired home (fleet-policy, firstmate) and keeps engineering facts
+      in the repository, as the owner's vault decision 0001 set. Infinitary runs a repository's
+      `PreToolUse` and `PostToolUse` hooks only and never a Claude plugin, so a gate that a `Stop`
+      hook or any other event runs is also run by a git hook or a CI job. *check* (warns: a
+      retired name in `AGENTS.md`; a command under a `.claude/settings.json` hook event other than
+      `PreToolUse` and `PostToolUse` that no git hook, lefthook or pre-commit config or workflow also
+      names; the rest is review)
 
 ## 3. Planning
 
@@ -174,12 +186,31 @@ Each kind of release has one test: does an app have to change anything? Only a y
       it skipped. Every CI job names its runner image by version (`ubuntu-24.04`), never
       `ubuntu-latest`, so an image change arrives as a pull request. *review* (a new item
       raises no warning in version 9; a check may follow once the review shows a stable shape)
+- [ ] **G9** Tests follow six rules. **Intent**: a test exists for a stated intent only (the
+      request, a standing ruling or a bug being fixed) and names its source. **Fixture**: realistic
+      data and real readings, never invented ones. **Failure**: a test fails on a describable bug;
+      its expected value is typed, worked out from the input or read from the constant another test
+      owns, never computed by the code under test; it asserts what that code did, never what a
+      stand-in was set to return; it makes an assertion. **Layer**: the cheapest layer that sees
+      the intent. **Owner**: one test owns each fact and states it; a value is pinned only where
+      another consumer depends on it, and the pin is derived from its source. **Gate**:
+      deterministic checks that finish within five minutes run on every change; probes that can
+      fail without a code change and end-to-end journeys run when their coverage changes; the whole
+      suite runs before a release. A failing test is a bug report first: diagnose the cause before
+      touching its expectation. A test that fails only because the product changed on purpose is
+      re-typed only if it serves a stated intent, and is otherwise deleted. An intermittent failure
+      is reproduced in its ordering and fixed at its owner (app, test or runner), with no retry or
+      sleep. A test file, helper or stand-in a change edits is brought to these rules in the same
+      pull request. A test a change adds is run once against code it should reject and seen to
+      fail. *review*
 
 ## 7. Code
 
-- [ ] **K1** Follow the repository's existing pattern before any outside one. New tools and
-      products are TypeScript, Python where the domain fixes it; existing repositories keep
-      their language. *review*
+- [ ] **K1** Follow the repository's existing pattern before any outside one. Adopt first: use
+      what already runs in the stack, then a maintained tool used unchanged, and write our own code
+      last, only when both are blocked. A pull request that adds a tool or its own code names what
+      it checked first. New tools and products are TypeScript, Python where the domain fixes it;
+      existing repositories keep their language. *review*
 - [ ] **K2** Local-first and containerized; one store per kind of data; scale on a measured
       requirement, not a guess. *review*
 - [ ] **K3** No source file over 1,000 lines. Files already over it are listed in the check's
@@ -187,6 +218,10 @@ Each kind of release has one test: does an app have to change anything? Only a y
 - [ ] **K4** Inside a product, each module owns its schema, reads other modules through ports,
       and an architecture test keeps it liftable in one pull request. *check* (the repository's
       architecture test)
+
+- [ ] **K5** Fix the class: a fix names the class of the problem, not the one case, and puts the
+      fix where a check, a hook or a shared library enforces it. A one-off workaround is not a fix.
+      *review*
 
 ## 8. Running services
 
@@ -236,6 +271,15 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.7.0 adds F7, G9 and K5, and widens K1. All are held in review except F7's two
+  warnings, which run in `check` and fail from version 10 like every new item; `F7:` waives them
+  with a reason. F7 warns when `AGENTS.md` names fleet-policy or firstmate, and when a command under
+  a `.claude/settings.json` hook event other than `PreToolUse` and `PostToolUse` (a `Stop` hook
+  above all) is named by no git hook, lefthook or pre-commit config or workflow, because
+  Infinitary never runs those events. G9 states the test rules the platform serves its crew, in the
+  standard's own words. K1's adopt-first order and K5, fix the class, move here from the owner's
+  standing directions, and the item a repository adopts is the one this file names. Version 9.7.0
+  changes no other rule.
 - Version 9.6.1 changes no rule. It fixes C2's `weekly-release.yml`, which stopped the Monday merge
   on a check run that a newer run of the same workflow had replaced. Release Please pushes the
   release branch and then edits its description, and a workflow that runs on both events with

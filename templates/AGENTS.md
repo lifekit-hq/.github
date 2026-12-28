@@ -1,8 +1,9 @@
 # <repository name>
 
-<!-- Under 200 lines. Facts of this repository only: rules that hold everywhere live in the
-     agent platform, the owner's directions and REPO-STANDARD.md, and are not restated here.
-     Keep the sections below, in this order. Delete this comment. -->
+<!-- Under 200 lines. Facts of this repository only. A rule the repository needs to be built,
+     checked, released, deployed and fixed lives here or in a shared piece it pins (REPO-STANDARD.md,
+     lifekit-common, synced skills), never in a retired home; rules for how the agent platform's
+     crew works live in the platform. Keep the sections below, in this order. Delete this comment. -->
 
 ## What this is
 
