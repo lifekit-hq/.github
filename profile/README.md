@@ -14,21 +14,25 @@ and wiring*, never in nested code - so any part can be replaced without disturbi
 
 ## The shape
 
+Three parts are retired and kept as reference: devclaw, lifekit-dashboard and lifekit-health.
+They are marked "(retired)" in the map. They are not bad, they were superseded, and the
+federation below describes the shape they were built to. xui is not part of the map: it was
+handed to its maintainers.
+
 Products are separate projects that run alone. The platform is owned by no product, and
 the shared library is consumed as versioned packages. Arrows are contracts, not imports.
 
 ```mermaid
 flowchart TB
     subgraph SURF["Surfaces"]
-        DASH["lifekit-dashboard<br/>top-level shell"]
+        DASH["lifekit-dashboard<br/>top-level shell (retired)"]
         AGENTS["OpenClaw agents"]
     end
     subgraph PROD["Products - each its own repo, image, database, CI, release"]
         FS["finance-sentry"]
-        XUI["xui"]
-        DC["devclaw"]
+        DC["devclaw (retired)"]
         CK["career-kit"]
-        LH["lifekit-health"]
+        LH["lifekit-health (retired)"]
     end
     subgraph PLAT["Platform - lifekit-stack, owned by no product"]
         EDGE["Edge<br/>Traefik + oauth2-proxy"]
@@ -72,12 +76,12 @@ Products share nothing by code or runtime. The only things they have in common a
 | [**lifekit-stack**](https://github.com/lifekit-hq/lifekit-stack) | Composition root - infrastructure-as-code that deploys the whole stack to a fresh VPS |
 | [**lifekit-common**](https://github.com/lifekit-hq/lifekit-common) | Shared library, consumed as versioned packages |
 | [**lifekit**](https://github.com/lifekit-hq/lifekit) | The file-based personal-AI framework (the engine) |
-| [**devclaw**](https://github.com/lifekit-hq/devclaw) | Archived. An autonomous software-development loop behind MCP: a GitHub issue in, a reviewed and merged pull request out. Experimental; its README says what was proven |
+| [**devclaw**](https://github.com/lifekit-hq/devclaw) | Retired. An autonomous software-development loop behind MCP: a GitHub issue in, a reviewed and merged pull request out. Its [README](https://github.com/lifekit-hq/devclaw#readme) says what it did and what was proven, and links a live demo |
 | [**finance-sentry**](https://github.com/lifekit-hq/finance-sentry) | Personal finance platform: bank, crypto, and brokerage sync with budgets and alerts |
-| [**lifekit-health**](https://github.com/lifekit-hq/lifekit-health) | Health module: workout tracking + daily-state capture behind one MCP server |
+| [**lifekit-health**](https://github.com/lifekit-hq/lifekit-health) | Retired. Workout, food and daily-state tools for an agent. Workouts and food moved to wger; its README names the successors |
 | [**life-state**](https://github.com/lifekit-hq/life-state) | Daily mood/energy/soreness/sleep capture primitive |
 
-*(Instance-specific configuration and operator surfaces are kept private.)*
+*(Instance-specific configuration and operator surfaces are kept private. lifekit-dashboard, the retired top-level shell, is not listed because it is not public.)*
 
 ## The three rules that keep it a federation
 
