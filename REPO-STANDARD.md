@@ -1,9 +1,9 @@
 # Repository gold standard
 
-Version 9.11.2. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.11.3. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.11.1, which
-fixed the weekly release's wait for checks; version 9.11.0 had added Dependabot alerts in a private repository to G4; version 9.10.0 had added the shared bug workflow; version 9.9.0 added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.11.2, which
+fixed the smoke job's time limit; version 9.11.1 had fixed the weekly release's wait for checks; version 9.11.0 had added Dependabot alerts in a private repository to G4; version 9.10.0 had added the shared bug workflow; version 9.9.0 added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
 added S5, error reporting for a running service; version 9.5.0 had added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
@@ -102,10 +102,12 @@ Each kind of release has one test: does an app have to change anything? Only a y
       hook or any other event runs is also run by a git hook or a CI job. The bug workflow is the
       shared skill `.agents/skills/fix-a-defect`, a copy of lifekit-hq/.github's at the pinned tag,
       with `.claude/skills/fix-a-defect` linked to it. The weekly `harness-sync.yml` opens the pull
-      request that brings the copy to the tag. *check* (warns: a retired name in `AGENTS.md`; a
-      command under a `.claude/settings.json` hook event other than `PreToolUse` and `PostToolUse`
-      that no git hook, lefthook or pre-commit config or workflow also names; a copy of the shared
-      skill that is missing or differs from the pinned tag's; the rest is review)
+      request that brings the copy to the tag, and `dependabot-auto-merge.yml` pushes the copy at
+      the new tag onto a Dependabot pull request that moves the `standard.yml` pin. *check*
+      (warns: a retired name in `AGENTS.md`; a command under a `.claude/settings.json` hook event
+      other than `PreToolUse` and `PostToolUse` that no git hook, lefthook or pre-commit config or
+      workflow also names; a copy of the shared skill that is missing or differs from the pinned
+      tag's; the rest is review)
 
 ## 3. Planning
 
@@ -304,6 +306,18 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.11.3 makes a Dependabot pull request that moves the `standard.yml` pin carry the shared
+  skill's copy at the new tag. F7's check compares the copy with the tag `standard.yml` is pinned
+  to, so from version 10 such a pull request would fail until the copy moved too, while the weekly
+  `harness-sync.yml` on the default branch still reads the old pin. `dependabot-auto-merge.yml`
+  gains a harness copy job that runs after its decision and pushes the copy as the release bot, in
+  one commit marked `[dependabot skip]` so Dependabot keeps rebasing the pull request. It pushes
+  nothing when the pin stays, when `standard.yml` is called at more than one tag, or when the
+  repository holds no copy yet, which the weekly sync adopts. The run that push starts keeps the
+  decision made on Dependabot's commit. A weekly sync that finds the copy already current closes its
+  own open pull request, which would otherwise put an older copy back. A repository already calling
+  `dependabot-auto-merge.yml` needs no change: the job runs once its pin reaches 9.11.3. Version
+  9.11.3 changes no rule.
 - Version 9.11.2 changes no rule. It fixes S2's `smoke.yml`, whose five-minute job limit also had to
   hold the checkout, the browser image and the npm install, so a first smoke after a deploy, with a
   failed first try and a retry that signs in again, was cancelled with a journey unfinished, and a

@@ -27,16 +27,16 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: lifekit-hq/.github/.github/workflows/standard.yml@v9.11.2
+    uses: lifekit-hq/.github/.github/workflows/standard.yml@v9.11.3
   secrets-scan:
     permissions:
       contents: read
-    uses: lifekit-hq/.github/.github/workflows/secrets-scan.yml@v9.11.2
+    uses: lifekit-hq/.github/.github/workflows/secrets-scan.yml@v9.11.3
     with:
       mode: git
 ```
 
-Every repository also calls `harness-sync.yml` weekly, which opens the pull request that copies the shared `fix-a-defect` skill at that tag.
+Every repository also calls `harness-sync.yml` weekly, which opens the pull request that copies the shared `fix-a-defect` skill at that tag. When Dependabot moves the pin, `dependabot-auto-merge.yml` pushes the copy at the new tag onto Dependabot's pull request, so the two land together.
 
 A public repository also calls `health.yml` on `main` and weekly; the header of
 [health.yml](.github/workflows/health.yml) holds that caller.
@@ -61,8 +61,8 @@ The check and its self-test run locally with the commands in [AGENTS.md](AGENTS.
 ## How the standard propagates
 
 1. `REPO-STANDARD.md` here is the single source; it never forks silently.
-2. Each kept repository calls `standard.yml` and `secrets-scan.yml`, a public one `health.yml`, one with Dependabot `dependabot-auto-merge.yml`, and every one `harness-sync.yml` weekly (the header of [harness-sync.yml](.github/workflows/harness-sync.yml) holds that caller), and one with a user interface `explore.yml` nightly and `lighthouse.yml` on pull requests, pinned to an exact release tag of the standard (`v9.11.2`).
-3. An amendment that adds a rule or makes one stricter is a minor release (`v9.12.0` after this version); a release that turns due warnings into failures is a major (`v10.0.0`), at most one per 90 days. A release that changes no rule is a patch (`v9.11.3` after this version). Every release gets its own exact tag and no tag moves. Dependabot proposes each one in every repository. A new item only warns in the minor release that adds it and fails from the next major, so each amendment re-audits every repository without turning them all red at once.
+2. Each kept repository calls `standard.yml` and `secrets-scan.yml`, a public one `health.yml`, one with Dependabot `dependabot-auto-merge.yml`, and every one `harness-sync.yml` weekly (the header of [harness-sync.yml](.github/workflows/harness-sync.yml) holds that caller), and one with a user interface `explore.yml` nightly and `lighthouse.yml` on pull requests, pinned to an exact release tag of the standard (`v9.11.3`).
+3. An amendment that adds a rule or makes one stricter is a minor release (`v9.12.0` after this version); a release that turns due warnings into failures is a major (`v10.0.0`), at most one per 90 days. A release that changes no rule is a patch (`v9.11.4` after this version). Every release gets its own exact tag and no tag moves. Dependabot proposes each one in every repository. A new item only warns in the minor release that adds it and fails from the next major, so each amendment re-audits every repository without turning them all red at once.
 4. A repository that genuinely differs passes a waiver to the workflow, with a reason. Every run prints every waiver; nothing is skipped silently.
 
 ## Status

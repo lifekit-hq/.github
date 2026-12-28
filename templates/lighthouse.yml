@@ -24,7 +24,7 @@ jobs:
   lighthouse:
     permissions:
       contents: read
-    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.11.2
+    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.11.3
     with:
       working-directory: frontend
       build: npm ci && npm run build
