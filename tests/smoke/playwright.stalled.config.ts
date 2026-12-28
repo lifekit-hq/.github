@@ -1,6 +1,6 @@
 import {defineConfig, devices} from '@playwright/test';
 
-// The caller config tests/smoke/run.sh hands to smoke.yml's steps for journeys that outlast their
+// The caller config tests/smoke/run.sh hands to smoke.yml's steps for a journey that outlasts its
 // time: shaped like playwright.live.config.ts, one retry in CI with a trace on it.
 export default defineConfig({
   testDir: './stalled',

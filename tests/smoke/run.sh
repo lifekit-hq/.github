@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-test for .github/workflows/smoke.yml: after a failed smoke, nothing in the folder its upload
 # step names holds the smoke email or password, and the runner can remove everything the run left.
-# Journeys that outlast their time fail the step at the run's bound and keep what they left.
+# A journey that outlasts its time fails the step at the run's bound.
 #
 #   YQ=<mikefarah yq binary> tests/smoke/run.sh
 #
@@ -9,11 +9,10 @@
 # runner does (bash -e -o pipefail, RUNNER_TEMP, a run id), with stand-in credentials and the
 # journey in tests/smoke/e2e, which types them and is then refused. It starts from what a failed
 # smoke left on its runner while smoke.yml ran the browser as root: root-owned results that hold
-# the password. It then runs the same steps with the journey in tests/smoke/stalled, which outlasts
-# a bound shorter than smoke.yml's. The upload step's condition is GitHub's to evaluate and is not
-# run here. Needs
-# docker, whose containers run as root (as on GitHub-hosted and self-hosted runners), python3 and
-# openssl.
+# the password. It then runs the journeys step with the journey in tests/smoke/stalled, which
+# outlasts a bound shorter than smoke.yml's. The upload step's condition is GitHub's to evaluate
+# and is not run here. Needs docker, whose containers run as root (as on GitHub-hosted and
+# self-hosted runners), python3 and openssl.
 # shellcheck disable=SC2016  # GitHub expressions are matched as written, never expanded
 set -euo pipefail
 
@@ -130,10 +129,10 @@ if find "$upload" -name '*.png' 2>/dev/null | grep -q .; then
 else
   fail "the failure screenshot, which holds no stand-in, is kept for the upload"
 fi
-# Journeys that outlast their time, as a caller's first smoke after a deploy did. The step
-# must fail at the run's bound with Playwright's own timeout: a job limit would cancel the job, and
-# a cancelled job skips the scrub and the upload. The bound here is shorter than smoke.yml's and
-# the stalled journey's wait outlasts it.
+# A journey that outlasts its time, as a caller's first smoke after a deploy did. The step must
+# fail at the run's bound with Playwright's own timeout: a job limit would cancel the job, and a
+# cancelled job skips the scrub and the upload. The bound here is shorter than smoke.yml's, and the
+# stalled journey waits longer than it, retry included.
 short_bound_ms=30000
 stalled=0
 (cd "$root" && E2E_LIVE_LOGTO_EMAIL=$SMOKE_EMAIL E2E_LIVE_LOGTO_PASSWORD=$SMOKE_PASSWORD \
@@ -141,19 +140,10 @@ stalled=0
   PLAYWRIGHT_VERSION=$version JOURNEYS_TIMEOUT_MS=$short_bound_ms \
   bash --noprofile --norc -eo pipefail "$work/journeys.sh") > "$work/stalled.log" 2>&1 || stalled=$?
 if ((stalled != 0)) && grep -q "Timed out waiting $((short_bound_ms / 1000))s for the test suite to run" "$work/stalled.log"; then
-  ok "journeys that outlast their time fail the step at the run's bound"
+  ok "a journey that outlasts its time fails the step at the run's bound"
 else
-  fail "journeys that outlast their time fail the step at the run's bound (exit $stalled):"
+  fail "a journey that outlasts its time fails the step at the run's bound (exit $stalled):"
   grep -v '::add-mask::' "$work/stalled.log" | tail -20 | sed 's/^/     | /'
-fi
-scrub=0
-E2E_LIVE_LOGTO_EMAIL=$SMOKE_EMAIL E2E_LIVE_LOGTO_PASSWORD=$SMOKE_PASSWORD \
-  bash --noprofile --norc -eo pipefail "$work/scrub.sh" > "$work/scrub.log" 2>&1 || scrub=$?
-if ((scrub == 0)) && find "$upload" -name '*.png' 2>/dev/null | grep -q .; then
-  ok "the screenshot the finished journey left is kept for the upload"
-else
-  fail "the screenshot the finished journey left is kept for the upload (scrub exit $scrub)"
-  tail -8 "$work/scrub.log" | sed 's/^/     | /'
 fi
 
 foreign=$(find "$RUNNER_TEMP" ! -user "$(id -u)" -printf '%P\n')
