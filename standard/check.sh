@@ -403,6 +403,15 @@ if [[ "${UI:-false}" == true ]]; then
   $measures || add_new U4 "$wf" "U4: a repository with a user interface calls the shared lighthouse.yml from a workflow triggered by pull_request (uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.9.0; templates/lighthouse.yml is the caller)"
 fi
 
+# F7 (new in 9.8.0): the shared harness skill's copy equals the copy at the pinned tag. A repository
+# whose copy is missing or has drifted warns, naming each path, until the next major. This repository
+# is the source, so it passes against itself.
+if stale=$("$here/harness-sync.sh" check "$here/.." "$PWD"); then :; else
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && add_new F7 "${line%%:*}" "F7: the shared harness skill is out of date: $line. The weekly harness-sync.yml opens the pull request that fixes it (REPO-STANDARD.md, F7)"
+  done <<<"$stale"
+fi
+
 # P3 is held once VISION.md is: a repository adopting step by step reports the missing
 # VISION.md under F4 alone.
 if [[ ! -f VISION.md ]]; then

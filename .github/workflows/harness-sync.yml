@@ -1,0 +1,92 @@
+name: Harness sync (reusable)
+
+# Pulls the shared harness skill (.agents/skills/fix-a-defect, and the .claude/skills link to it)
+# from this repository at the caller's pinned tag and opens one pull request with the copy. The
+# consumer pulls: this workflow runs in the caller, weekly, and nothing in this repository writes to
+# a caller. standard/harness-sync.sh does the copy; actions-template-sync cannot limit a sync to one
+# folder (the header of that script says why). The pull request is made with the release bot GitHub
+# App's token, never GITHUB_TOKEN, so its pushes run the caller's pull request checks.
+#
+# Call it weekly and on demand; the caller grants contents and pull-requests write:
+#
+#   harness-sync:
+#     permissions:
+#       contents: write
+#       pull-requests: write
+#     uses: lifekit-hq/.github/.github/workflows/harness-sync.yml@v9.8.0
+#     with:
+#       app-id: ${{ vars.RELEASE_APP_ID }}
+#     secrets:
+#       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+#
+# on:
+#   schedule:
+#     - cron: "17 6 * * 1"
+#   workflow_dispatch:
+
+on:
+  workflow_call:
+    inputs:
+      app-id:
+        description: "The release bot GitHub App's ID (caller passes vars.RELEASE_APP_ID)"
+        required: true
+        type: string
+      standard-ref:
+        description: "The tag the copy comes from. Callers leave it unset: the default is this workflow's own exact release tag, bumped in the same change that cuts a release."
+        required: false
+        type: string
+        default: "v9.8.0"
+      runner:
+        description: "JSON runs-on value, e.g. \"ubuntu-24.04\" or [\"self-hosted\", \"linux\"]"
+        required: false
+        type: string
+        default: '"ubuntu-24.04"'
+    secrets:
+      app-private-key:
+        required: true
+
+permissions: {}
+
+jobs:
+  sync:
+    name: harness sync
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          app-id: ${{ inputs.app-id }}
+          private-key: ${{ secrets.app-private-key }}
+
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      # Inside the workspace because checkout refuses a path outside it.
+      - uses: actions/checkout@v7
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          persist-credentials: false
+
+      - name: Commit as the release bot
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          id=$(gh api "/users/${SLUG}[bot]" --jq .id)
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+
+      - name: Sync the harness skill
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REF: ${{ inputs.standard-ref }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          .standard/standard/harness-sync.sh sync "$GITHUB_WORKSPACE/.standard" "$GITHUB_WORKSPACE"

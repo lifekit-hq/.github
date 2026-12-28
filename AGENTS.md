@@ -14,6 +14,7 @@ shellcheck standard/*.sh tests/standard/*.sh tests/smoke/*.sh tests/explore/*.sh
 tests/standard/install.sh
 tests/standard/dependabot-merge.sh
 tests/standard/major-cap.sh
+tests/standard/harness-sync.sh
 tests/standard/dangerous-workflow.sh
 YQ="$(standard/install-yq.sh | tail -1)" tests/standard/weekly-release.sh
 ALINT="$(standard/install-alint.sh | tail -1)" YQ="$(standard/install-yq.sh | tail -1)" tests/standard/run.sh
@@ -28,7 +29,7 @@ tests/lighthouse/run.sh
 ## Where truth lives
 
 - The standard: [REPO-STANDARD.md](REPO-STANDARD.md). Its machine-held items are `standard/alint.yml`, `standard/check.sh` and A6's cap on majors, `standard/major-cap.sh`, and A9's Dangerous-Workflow finding added by a pull request, `standard/dangerous-workflow.sh`; `standard/health.sh` judges the health items.
-- Shared workflows: `.github/workflows/` (`standard`, `health`, `dependabot-auto-merge`, `secrets-scan`, `release-please`, `weekly-release`, `smoke`, `explore`, `lighthouse`, `python-ci`).
+- Shared workflows: `.github/workflows/` (`standard`, `health`, `dependabot-auto-merge`, `secrets-scan`, `release-please`, `weekly-release`, `smoke`, `explore`, `lighthouse`, `python-ci`, `harness-sync`).
 - Starting points for a repository: [templates/AGENTS.md](templates/AGENTS.md), [templates/VISION.md](templates/VISION.md) and [templates/README.md](templates/README.md).
 - Fixtures for the self-test: `tests/standard/fixtures/`, each taken from a real repository.
 - The explore drivers: `explore/` holds the random user (Playwright steered by fast-check) and the API fuzz (Schemathesis, pinned by hash), checked out at `explore.yml`'s `standard-ref` as `standard.yml` checks out its scripts. `tests/explore/run.sh` fails a page that throws after a three-step path, expects the shrink to those three steps and a pass without the throw; `.github/workflows/explore-self-test.yml` runs it and calls `explore.yml` on a throwaway stack.

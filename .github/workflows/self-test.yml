@@ -41,6 +41,20 @@ jobs:
     secrets:
       app-private-key: unused
 
+  # harness-sync.yml's permissions starting the reusable workflow, as the dependabot job above. It never
+  # runs here (a top-level run is never a workflow_call event): there is no app key, and the sync's behavior is tests/standard/harness-sync.sh's.
+  harness-sync-starts:
+    if: github.event_name == 'workflow_call'
+    name: harness-sync.yml starts with the template's permissions
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/harness-sync.yml
+    with:
+      app-id: "0"
+    secrets:
+      app-private-key: unused
+
   # The shared standard run on this repository from the same commit, so a change to a rule is
   # tried here before callers pin it. The waivers are the ones REPO-STANDARD.md's Adoption names.
   standard-on-itself:
@@ -95,6 +109,8 @@ jobs:
         run: tests/standard/major-cap.sh
       - name: Run the landed subject check on queue branches
         run: tests/standard/landed-subject.sh
+      - name: Run the harness sync on scratch repositories
+        run: tests/standard/harness-sync.sh
       - name: Run the Version tag check on scratch repositories
         run: tests/standard/version-tags.sh
       # The step the title job runs, with a breaking title: reads this repository's real tags

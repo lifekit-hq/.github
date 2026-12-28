@@ -98,10 +98,13 @@ Each kind of release has one test: does an app have to change anything? Only a y
       `AGENTS.md` points to no retired home (fleet-policy, firstmate) and keeps engineering facts
       in the repository, as the owner's vault decision 0001 set. Infinitary runs a repository's
       `PreToolUse` and `PostToolUse` hooks only and never a Claude plugin, so a gate that a `Stop`
-      hook or any other event runs is also run by a git hook or a CI job. *check* (warns: a
-      retired name in `AGENTS.md`; a command under a `.claude/settings.json` hook event other than
-      `PreToolUse` and `PostToolUse` that no git hook, lefthook or pre-commit config or workflow also
-      names; the rest is review)
+      hook or any other event runs is also run by a git hook or a CI job. The bug workflow is the
+      shared skill `.agents/skills/fix-a-defect`, a copy of lifekit-hq/.github's at the pinned tag,
+      with `.claude/skills/fix-a-defect` linked to it. The weekly `harness-sync.yml` opens the pull
+      request that brings the copy to the tag. *check* (warns: a retired name in `AGENTS.md`; a
+      command under a `.claude/settings.json` hook event other than `PreToolUse` and `PostToolUse`
+      that no git hook, lefthook or pre-commit config or workflow also names; a copy of the shared
+      skill that is missing or differs from the pinned tag's; the rest is review)
 
 ## 3. Planning
 
@@ -294,11 +297,20 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 | Shared piece | Home |
 | --- | --- |
-| `standard.yml`, `health.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml`, `explore.yml`, `lighthouse.yml`, `python-ci.yml`, `dependabot-auto-merge.yml`; `AGENTS.md`, `VISION.md` and `README.md` templates; community files and issue and pull request templates | lifekit-hq/.github |
+| `standard.yml`, `health.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml`, `explore.yml`, `lighthouse.yml`, `python-ci.yml`, `dependabot-auto-merge.yml`, `harness-sync.yml`; the `fix-a-defect` skill; `AGENTS.md`, `VISION.md` and `README.md` templates; community files and issue and pull request templates | lifekit-hq/.github |
 | `screen-baselines.yml`, `@lifekit-hq/*` packages, lint and format presets | lifekit-common |
 
 ## Adoption
 
+- Version 9.8.0 adds the shared bug workflow, `.agents/skills/fix-a-defect/SKILL.md`, and the way it
+  reaches a repository. Its steps are detect, triage, reproduce, fix the class, verify and learn. A
+  repository calls the new `harness-sync.yml` weekly and on demand with the release bot app's id and
+  key; each run opens or updates one pull request that copies the skill folder at the caller's pinned
+  tag and links `.claude/skills/fix-a-defect` to it, so a person or an agent opening Claude Code by
+  hand finds it. The script is `standard/harness-sync.sh`; actions-template-sync, which would merge
+  this repository's whole history, cannot limit a sync to one folder. F7 gains a warning, run in
+  `check`, for a missing or changed copy; it fails from version 10 like every new item, and `F7:`
+  waives it with a reason. Version 9.8.0 changes no other rule.
 - Version 9.9.0 adds U4, page scores, and S6, service levels, and the shared `lighthouse.yml` and
   a k6 step in `explore.yml`. `check` in `standard.yml` warns when a repository with `ui: true` calls
   no `lighthouse.yml` from a workflow triggered by `pull_request`, and warns on a script named
