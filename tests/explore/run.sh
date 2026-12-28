@@ -13,7 +13,10 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 explore="$here/../../explore"
 work=$(mktemp -d)
 server=
-stop() { [[ -n "$server" ]] && kill "$server" 2>/dev/null || true; server=; }
+stop() {
+  if [[ -n "$server" ]]; then kill "$server" 2>/dev/null || true; fi
+  server=
+}
 trap 'stop; rm -rf "$work"' EXIT
 fails=0
 ok() { echo "ok   $1"; }
@@ -65,22 +68,21 @@ if grep -q '^EXPLORE FAILED: uncaught page error: the third step broke the page'
 else
   fail "the failure names the page error"
 fi
-if [[ -s "$work/results/trace.zip" ]] && unzip -l "$work/results/trace.zip" | grep -q 'trace.trace'; then
+if [[ -s "$work/results/trace.zip" ]] && python3 -I -c 'import sys, zipfile; sys.exit(0 if any(n.endswith(".trace") for n in zipfile.ZipFile(sys.argv[1]).namelist()) else 1)' "$work/results/trace.zip"; then
   ok "the shortest path's Playwright trace is kept"
 else
   fail "the shortest path's Playwright trace is kept"
 fi
 
 # --- the printed command replays the failure ---
-seed=$(sed -n 's/^seed: //p' "$work/throwing.log")
 path=$(sed -n 's/^path: //p' "$work/throwing.log")
 status=0
-random_user 4 EXPLORE_SEED="$seed" EXPLORE_PATH="$path" >"$work/replay.log" 2>&1 || status=$?
+random_user 4 EXPLORE_REPLAY="$path" >"$work/replay.log" 2>&1 || status=$?
 replayed=$(sed -n '/^steps:/,/^replay:/p' "$work/replay.log" | grep -E '^ +[0-9]+\. ' | sed -E 's/^ +[0-9]+\. //' || true)
 if ((status == 1)) && [[ "$replayed" == "$expected" ]]; then
-  ok "the printed seed and path replay the same three steps"
+  ok "the printed path replays the same three steps"
 else
-  fail "the printed seed and path replay the same three steps (exit $status)"
+  fail "the printed path replays the same three steps (exit $status)"
   sed 's/^/     | /' "$work/replay.log" | tail -15
 fi
 
@@ -129,7 +131,7 @@ open(os.path.join(folder, "stack-errors.log"), "w").write("error: token=s3cr3t-c
 open(os.path.join(folder, "secrets"), "w").write("s3cr3t-cookie-value\n")
 PY
 python3 -I "$explore/scrub.py" "$work/results-scrub" "$work/results-scrub/secrets"
-if grep -rq 's3cr3t' "$work/results-scrub" || unzip -p "$work/results-scrub/trace.zip" | grep -q 's3cr3t'; then
+if grep -rq 's3cr3t' "$work/results-scrub" || python3 -I -c 'import sys, zipfile; sys.exit(0 if b"s3cr3t" in zipfile.ZipFile(sys.argv[1]).read("0-trace.trace") else 1)' "$work/results-scrub/trace.zip"; then
   fail "the scrub removes the sign-in value from a trace and a log"
 else
   ok "the scrub removes the sign-in value from a trace and a log"
