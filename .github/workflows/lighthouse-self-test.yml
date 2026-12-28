@@ -1,0 +1,59 @@
+name: Lighthouse self-test
+
+# Runs lighthouse.yml's driver from the same commit: tests/lighthouse/run.sh holds the cases (a page
+# that meets the targets passes; the same page with a three-second main-thread block fails its floor;
+# a floor lower than the base branch's fails), and the second job calls the shared workflow itself
+# on the passing page. It runs only when the workflow, the driver or the test change, since it
+# installs Lighthouse CI and drives Chrome.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/lighthouse.yml
+      - .github/workflows/lighthouse-self-test.yml
+      - lighthouse/**
+      - tests/lighthouse/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/lighthouse.yml
+      - .github/workflows/lighthouse-self-test.yml
+      - lighthouse/**
+      - tests/lighthouse/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  driver:
+    name: the driver passes a healthy page and fails a blocked one
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install the driver
+        run: npm ci --prefix lighthouse
+      - name: Run the cases
+        run: tests/lighthouse/run.sh
+
+  workflow-passes-on-a-healthy-page:
+    name: lighthouse.yml passes on a healthy page
+    permissions:
+      contents: read
+    uses: ./.github/workflows/lighthouse.yml
+    with:
+      standard-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      serve: PORT=8080 node tests/lighthouse/server.mjs tests/lighthouse/site
+      base-url: http://localhost:8080
+      pages: |
+        /

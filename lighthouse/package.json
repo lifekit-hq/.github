@@ -1,0 +1,9 @@
+{
+  "name": "lighthouse-driver",
+  "private": true,
+  "type": "module",
+  "description": "The Lighthouse CI driver of lighthouse.yml: collects three runs per page and judges their medians against U4's targets and the caller's floors.",
+  "dependencies": {
+    "@lhci/cli": "0.18.0"
+  }
+}

@@ -1,6 +1,7 @@
 // The stand-in app of explore.yml's self-test: a static page and a small items API described by
 // an OpenAPI document. BUG=1 makes GET /api/items/{id} answer 500 for a negative id, the kind of
-// input the API fuzz must find.
+// input the API fuzz must find. /api/ping answers at once and /api/slow after one second: the read
+// routes the load step passes on and fails on.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,6 +49,8 @@ const send = (res, status, body) => {
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/openapi.json') return send(res, 200, spec);
+  if (url.pathname === '/api/ping') return send(res, 200, {ok: true});
+  if (url.pathname === '/api/slow') return setTimeout(() => send(res, 200, {ok: true}), 1000);
   if (req.method === 'POST' && url.pathname === '/api/items') {
     let raw = '';
     req.on('data', (chunk) => { raw += chunk; });

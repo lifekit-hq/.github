@@ -3,9 +3,10 @@
 # fails on a page that throws after a three-step path and shrinks to those three steps, replays
 # from the seed and path it prints, and passes once the throw is removed; the API fuzz fails on a
 # 5xx and passes without it; the local-only guard refuses a deployed host; the scrub removes a
-# sign-in's value from a trace.
+# sign-in's value from a trace; the load step (S6's read-route numbers) passes on a route that answers
+# at once, and fails on a route that waits 1 s and on one that answers 500.
 #
-#   tests/explore/run.sh        needs node 22, python3 with venv, chromium for Playwright (npm ci
+#   tests/explore/run.sh        needs k6, node 22, python3 with venv, chromium for Playwright (npm ci
 #                               --prefix explore, then npm exec --prefix explore -- playwright install chromium)
 set -euo pipefail
 
@@ -109,6 +110,39 @@ status=0
 run_fuzz >"$work/fuzz-ok.log" 2>&1 || status=$?
 if ((status == 0)); then ok "the API fuzz passes on the same API without the 500"; else
   fail "the API fuzz passes on the same API without the 500 (exit $status)"; sed 's/^/     | /' "$work/fuzz-ok.log" | tail -20
+fi
+stop
+
+# --- load: 20 requests per second on the read routes (explore/load/read-routes.js) ---
+command -v k6 >/dev/null || { echo "FAIL k6 is not installed; the load cases need it"; exit 1; }
+run_load() { # run_load <routes> <seconds>
+  mkdir -p "$work/load"
+  EXPLORE_BASE_URL="http://127.0.0.1:$PORT" EXPLORE_READ_ROUTES="$1" EXPLORE_LOAD_SECONDS="$2" EXPLORE_RESULTS="$work/load" \
+    k6 run --quiet "$explore/load/read-routes.js"
+}
+serve "$work/safe" BUG=1
+status=0
+run_load $'/api/ping' 60 >"$work/load-ok.log" 2>&1 || status=$?
+reached=$(sed -n 's/^load: reached \([0-9.]*\) requests per second.*/\1/p' "$work/load-ok.log")
+if ((status == 0)) && [[ -n "$reached" ]] && awk -v r="$reached" 'BEGIN { exit !(r >= 19 && r <= 21) }'; then
+  ok "the load step passes on a route that answers at once and prints the $reached requests per second it reached"
+else
+  fail "the load step passes on a route that answers at once (exit $status)"; sed 's/^/     | /' "$work/load-ok.log" | tail -15
+fi
+if grep -q '^## Read-route load' "$work/load/load-summary.md" 2>/dev/null; then ok "the load step writes its job summary"; else fail "the load step writes its job summary"; fi
+status=0
+run_load $'/api/ping\n/api/slow' 60 >"$work/load-slow.log" 2>&1 || status=$?
+if ((status != 0)) && grep -q '^load: p95 .* FAILED' "$work/load-slow.log"; then
+  ok "the load step fails when a route waits 1 s"
+else
+  fail "the load step fails when a route waits 1 s (exit $status)"; sed 's/^/     | /' "$work/load-slow.log" | tail -15
+fi
+status=0
+run_load $'/api/items/-1' 10 >"$work/load-5xx.log" 2>&1 || status=$?
+if ((status != 0)) && grep -q '^load: 5xx .* FAILED' "$work/load-5xx.log"; then
+  ok "the load step fails when more than 0.5% of the answers are 5xx"
+else
+  fail "the load step fails on 5xx answers (exit $status)"; sed 's/^/     | /' "$work/load-5xx.log" | tail -15
 fi
 stop
 

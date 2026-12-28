@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Budget notes, blocked</title>
+  <meta name="description" content="A budget notes page that exists to be measured by Lighthouse.">
+
+  <style>body{font-family:system-ui,sans-serif;margin:1rem;color:#111;background:#fff}main{max-width:40rem}a{color:#0645ad}</style>
+</head>
+<body>
+  <main>
+    <h1>Budget notes, blocked</h1>
+    <p>Notes you keep about your budget, read by <a href="/">the home page</a>.</p>
+    <script>
+      // A three-second main-thread block after the page has painted: the regression a floor catches.
+      addEventListener('load', () => setTimeout(() => {
+        const end = Date.now() + 3000;
+        while (Date.now() < end) {}
+      }, 100));
+    </script>
+  </main>
+</body>
+</html>

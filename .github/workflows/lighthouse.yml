@@ -1,0 +1,155 @@
+name: Lighthouse (reusable)
+
+# The page scores of a frontend (REPO-STANDARD.md U4), on a pull request that changes it: the app is
+# built and served as the caller's CI already does, Lighthouse CI (lighthouse/, @lhci/cli pinned by
+# lockfile) runs three times on each page the caller lists in its default mobile configuration, and
+# the median of each reading is judged against U4's targets: Performance 90, Accessibility 95, Best
+# practices 95, SEO 90 (not on a page that answers noindex, such as a signed-in one), LCP 2.5 s,
+# CLS 0.1 and TBT 200 ms. The scores go to the job summary.
+#
+# A repository below a target keeps a floor at today's number in `lighthouserc.json` at its root:
+#
+#   {"floors": {"/": {"performance": 82, "lcp": 3100, "tbt": 340}}}
+#
+# keys performance, accessibility, best-practices and seo (scores out of 100), lcp and tbt (ms), cls.
+# A pull request below a floor fails, and so does one that lowers a floor the base branch has: a
+# floor only rises. A target missed with no floor only warns until version 10, and the job prints the
+# floors to commit.
+#
+# The caller triggers it on a pull request with `paths` filters for its frontend (a reusable
+# workflow cannot carry its own), and the pages it lists are served without sign-in:
+#
+#   lighthouse:
+#     permissions:
+#       contents: read
+#     uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.9.0
+#     with:
+#       build: npm ci && npm run build
+#       serve: npm run preview -- --port 4173
+#       base-url: http://localhost:4173
+#       pages: |
+#         /
+#         /login
+
+on:
+  workflow_call:
+    inputs:
+      build:
+        description: "The command that builds the app, as the caller's CI does; empty when nothing builds"
+        required: false
+        type: string
+        default: ""
+      serve:
+        description: "The command that serves the built app; it keeps running while the pages are read"
+        required: true
+        type: string
+      base-url:
+        description: "The app's origin as this runner reaches it; it must be localhost"
+        required: true
+        type: string
+      pages:
+        description: "The paths to measure, one per line, each served without sign-in"
+        required: true
+        type: string
+      noindex-pages:
+        description: "The listed pages that answer noindex, one per line; their SEO is not read"
+        required: false
+        type: string
+        default: ""
+      working-directory:
+        description: "The folder, relative to the caller's root, where build and serve run and lighthouserc.json sits"
+        required: false
+        type: string
+        default: "."
+      node-version:
+        description: "The Node.js version the build and serve commands run on"
+        required: false
+        type: string
+        default: "22"
+      standard-ref:
+        description: "The tag whose driver to run. Callers leave it unset: the default is this workflow's own exact release tag. It exists so the self-test can run the commit under test."
+        required: false
+        type: string
+        default: "v9.9.0"
+
+permissions: {}
+
+jobs:
+  lighthouse:
+    name: page scores (U4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      LIGHTHOUSE_BASE_URL: ${{ inputs.base-url }}
+      LIGHTHOUSE_PAGES: ${{ inputs.pages }}
+      LIGHTHOUSE_NOINDEX_PAGES: ${{ inputs.noindex-pages }}
+      LIGHTHOUSE_RESULTS: ${{ github.workspace }}/lighthouse-results
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: Refuse a target that is not on this runner
+        env:
+          BASE_URL: ${{ inputs.base-url }}
+        run: .standard/explore/local-only.sh "$BASE_URL"
+
+      # The base branch's floors, when it has any: a floor only rises. A pull request's checkout is
+      # the merge commit, whose first parent is the base branch's tip.
+      - name: Read the base branch's floors
+        if: github.event_name == 'pull_request'
+        env:
+          DIRECTORY: ${{ inputs.working-directory }}
+        run: |
+          rc="${DIRECTORY%/}/lighthouserc.json"
+          rc="${rc#./}"
+          if git show "HEAD^1:$rc" > "$RUNNER_TEMP/base-lighthouserc.json" 2>/dev/null; then
+            echo "LIGHTHOUSE_BASE_RC=$RUNNER_TEMP/base-lighthouserc.json" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install the driver
+        run: npm ci --prefix .standard/lighthouse
+      - name: Build the app
+        if: inputs.build != ''
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          BUILD: ${{ inputs.build }}
+        run: bash --noprofile --norc -eo pipefail -c "$BUILD"
+      - name: Serve the app
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          SERVE: ${{ inputs.serve }}
+        run: |
+          nohup bash --noprofile --norc -eo pipefail -c "$SERVE" > "$RUNNER_TEMP/serve.log" 2>&1 &
+          first=$(printf '%s\n' "$LIGHTHOUSE_PAGES" | head -n1)
+          for _ in $(seq 1 60); do
+            curl -fs -o /dev/null "$LIGHTHOUSE_BASE_URL$first" && exit 0
+            sleep 1
+          done
+          echo "::error title=Serve::$LIGHTHOUSE_BASE_URL$first did not answer in 60 s; the server's output follows"
+          cat "$RUNNER_TEMP/serve.log"
+          exit 1
+      - name: Measure the pages
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          LIGHTHOUSE_RC: lighthouserc.json
+        run: node "$GITHUB_WORKSPACE/.standard/lighthouse/run.mjs"
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: ${{ github.workspace }}/lighthouse-results/.lighthouseci
+          if-no-files-found: ignore
+          retention-days: 14

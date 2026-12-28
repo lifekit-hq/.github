@@ -1,8 +1,8 @@
 # Repository gold standard
 
-Version 9.8.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.9.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.7.0, which added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.8.0, which added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
 added S5, error reporting for a running service; version 9.5.0 had added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
@@ -270,21 +270,44 @@ For repositories with a user interface, which the shared `standard.yml` takes as
       its checks and consumer lint hold their rules. *check* (lifekit-common)
 - [ ] **U3** `PRODUCT.md` and `DESIGN.md` sit at the root as the design context for impeccable.
       They are the only root Markdown beyond F1's list, and only where `ui: true`. *check*
+- [ ] **U4** Page scores: a repository with a user interface measures its pages on every pull
+      request that changes it, by the shared `lighthouse.yml`. Lighthouse CI runs three times on
+      each page the caller lists, in its mobile configuration, and the median of each reading
+      meets these targets: Performance 90 or more, Accessibility 95, Best practices 95, SEO 90
+      (read only on a page served without sign-in; a signed-in page answers `noindex`), LCP 2.5 s
+      or less, CLS 0.1 or less and TBT 200 ms or less. A repository below a target keeps a floor
+      at today's number in `lighthouserc.json`; a pull request below its floor fails, and a floor
+      only rises (a pull request that lowers one the base branch has fails). The scores go to the
+      job summary. *check* (a repository with `ui: true` calls `lighthouse.yml` from a workflow
+      triggered by `pull_request`; the targets and floors are judged by that workflow; the item
+      warns until version 10)
 
 ## 10. Shared tooling
 
 - [ ] **T1** A workflow, config or component two repositories need is built once: workflows and
       templates in lifekit-hq/.github, packages and presets in lifekit-common. A copy in one
       repository is replaced by the shared piece when it fits unchanged; otherwise a waiver says
-      why. *check* (known copies)
+      why. *check* (known copies: the secret scan, release-please and merge-class steps of a
+      workflow, and a script named `measure-lcp.mjs`, such as finance-sentry's
+      `frontend/scripts/measure-lcp.mjs`, which copies `lighthouse.yml`'s run; the script warns
+      until version 10)
 
 | Shared piece | Home |
 | --- | --- |
-| `standard.yml`, `health.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml`, `explore.yml`, `python-ci.yml`, `dependabot-auto-merge.yml`; `AGENTS.md`, `VISION.md` and `README.md` templates; community files and issue and pull request templates | lifekit-hq/.github |
+| `standard.yml`, `health.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml`, `explore.yml`, `lighthouse.yml`, `python-ci.yml`, `dependabot-auto-merge.yml`; `AGENTS.md`, `VISION.md` and `README.md` templates; community files and issue and pull request templates | lifekit-hq/.github |
 | `screen-baselines.yml`, `@lifekit-hq/*` packages, lint and format presets | lifekit-common |
 
 ## Adoption
 
+- Version 9.9.0 adds U4, page scores, and S6, service levels, and the shared `lighthouse.yml` and
+  a k6 step in `explore.yml`. `check` in `standard.yml` warns when a repository with `ui: true` calls
+  no `lighthouse.yml` from a workflow triggered by `pull_request`, and warns on a script named
+  `measure-lcp.mjs` (T1's known copy); `U4:` and `T1:` waive them with a reason, and both fail from
+  version 10 like every new item. S6 is held in review, since its alerts live in lifekit-stack. A
+  repository adopts U4 by copying `templates/lighthouse.yml` and listing the pages it serves without
+  sign-in; where a page is below a target it commits the floors the job prints in
+  `lighthouserc.json`. A repository with an API adopts the nightly load step by passing
+  `read-routes` to `explore.yml`. Version 9.9.0 changes no other rule.
 - Version 9.8.0 adds G10, the nightly exploration, and the shared `explore.yml` with the two
   drivers it runs (`explore/`). `check` in `standard.yml` warns when a repository with `ui: true`
   calls no `explore.yml` from a scheduled workflow, and `G10:` waives it with a reason; it fails
