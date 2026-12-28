@@ -1,8 +1,8 @@
 # Repository gold standard
 
-Version 9.10.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.11.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.9.0, which added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.10.0, which added the shared bug workflow; version 9.9.0 added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
 added S5, error reporting for a running service; version 9.5.0 had added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
@@ -161,16 +161,17 @@ Each kind of release has one test: does an app have to change anything? Only a y
       deploys. A 0.x minor counts as a major. A major gets the label `major` and waits for its
       per-repository task. A repository the Adoption register names, with its reason, passes
       `auto-merge: false`, which only labels, and a person merges its pull requests. Dependency
-      install scripts run only for packages on an allowlist. A public repository has Dependabot
-      alerts and Dependabot security updates on (Settings > Advanced Security); they raise the
-      security pull requests that skip the cooldown, and Scorecard reads neither. Dependabot's docker and docker-compose
+      install scripts run only for packages on an allowlist. Every kept repository has Dependabot
+      alerts on, and a public one has Dependabot security updates on too (Settings > Advanced
+      Security); security updates raise the security pull requests that skip the cooldown, and
+      Scorecard reads neither. Dependabot's docker and docker-compose
       updaters read Docker Hub only, so an entry that tracks an image on another registry
       (ghcr.io, mcr.microsoft.com) ignores it by `dependency-name`, the name Dependabot gives the
       image: without its registry host, so `logto-io/logto` for `ghcr.io/logto-io/logto`.
       Dependabot tracks an image that has a tag or a digest, and a compose image written as
       `${VAR:-default}` is its default, so `${APP_IMAGE:-ghcr.io/lifekit-hq/app:1.0}` needs the
       ignore `lifekit-hq/app`. *check* (cooldown, grouping, the title prefix,
-      Dependabot alerts in a public repository and an unignored non-Docker Hub image, and in a private repository Dependabot's presence
+      Dependabot alerts in every repository and an unignored non-Docker Hub image, and in a private repository Dependabot's presence
       and frozen installs, which Scorecard never reads there; the merge rule, the allowlist and
       security updates, which a workflow's token cannot read, stay in review)
 - [ ] **G5** A licence allowlist runs on every pull request; an ignored advisory carries a reason
@@ -302,6 +303,11 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.11.0 adds to G4 Dependabot alerts in a private repository: a private one without them
+  warns in this release and fails from version 10, as a public one already does. The reading comes
+  from the same GraphQL query as a public repository's, read for every repository now, so a private
+  one whose workflow token cannot read it warns "unread". Security updates stay in review: their
+  reading needs an administrator's token.
 - Version 9.10.0 adds the shared bug workflow, `.agents/skills/fix-a-defect/SKILL.md`, and the way it
   reaches a repository. Its steps are detect, triage, reproduce, fix the class, verify and learn. A
   repository calls the new `harness-sync.yml` weekly and on demand with the release bot app's id and
