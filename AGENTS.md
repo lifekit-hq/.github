@@ -34,7 +34,7 @@ tests/lighthouse/run.sh
 - Fixtures for the self-test: `tests/standard/fixtures/`, each taken from a real repository.
 - The explore drivers: `explore/` holds the random user (Playwright steered by fast-check) and the API fuzz (Schemathesis, pinned by hash), checked out at `explore.yml`'s `standard-ref` as `standard.yml` checks out its scripts. `tests/explore/run.sh` fails a page that throws after a three-step path, expects the shrink to those three steps and a pass without the throw; `.github/workflows/explore-self-test.yml` runs it and calls `explore.yml` on a throwaway stack.
 - The Lighthouse driver: `lighthouse/` holds `run.mjs` (three Lighthouse CI runs per page, the median judged against U4's targets and the floors in the caller's `lighthouserc.json`), checked out at `lighthouse.yml`'s `standard-ref`. `tests/lighthouse/run.sh` passes a healthy page, fails the same page with a 3 s main-thread block against its floor and fails a lowered floor; `.github/workflows/lighthouse-self-test.yml` runs it and calls `lighthouse.yml` on the healthy page.
-- The smoke self-test: `tests/smoke/run.sh` runs `smoke.yml`'s steps with the failing journey beside it and reads what the upload would take. `.github/workflows/smoke-self-test.yml` runs it in CI when either changes; locally it needs docker.
+- The smoke self-test: `tests/smoke/run.sh` runs `smoke.yml`'s steps with the failing journey beside it and reads what the upload would take, then with a journey that outlasts a shorter bound than the workflow's five minutes and expects Playwright's timeout to fail the step. `.github/workflows/smoke-self-test.yml` runs it in CI when either changes; locally it needs docker.
 
 ## Held paths
 

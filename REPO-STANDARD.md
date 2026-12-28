@@ -1,9 +1,9 @@
 # Repository gold standard
 
-Version 9.11.1. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.11.2. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.11.0, which
-added Dependabot alerts in a private repository to G4; version 9.10.0 had added the shared bug workflow; version 9.9.0 added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.11.1, which
+fixed the weekly release's wait for checks; version 9.11.0 had added Dependabot alerts in a private repository to G4; version 9.10.0 had added the shared bug workflow; version 9.9.0 added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
 added S5, error reporting for a running service; version 9.5.0 had added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
@@ -304,6 +304,14 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.11.2 changes no rule. It fixes S2's `smoke.yml`, whose five-minute job limit also had to
+  hold the checkout, the browser image and the npm install, so a first smoke after a deploy, with a
+  failed first try and a retry that signs in again, was cancelled with a journey unfinished, and a
+  cancelled job skips the scrub and the upload. S2's five minutes now bound the journeys themselves,
+  retries included, through Playwright's global timeout (a shorter one in the caller's config
+  stays), and the job has ten. A run that outlasts the five minutes fails, and the results of its
+  finished journeys are scrubbed and kept. A repository that pins `smoke.yml` at an older tag, the
+  major tag `v4` included, moves its pin to `v9.11.2` to get the fix.
 - Version 9.11.1 changes no rule. It fixes C2's `weekly-release.yml`, whose 10-minute job timeout
   could end the Monday run while it waited for the release commit's checks. When the release branch
   is behind main, the job updates it, and the new commit's checks run in full: about 13 minutes in
