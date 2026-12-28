@@ -28,7 +28,7 @@ jobs:
   explore:
     permissions:
       contents: read
-    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.11.4
+    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.11.5
     with:
       compose-file: compose.explore.yml
       load-data: scripts/load-test-data.sh

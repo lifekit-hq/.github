@@ -1,9 +1,9 @@
 # Repository gold standard
 
-Version 9.11.4. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.11.5. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.11.3, which
-carried the shared skill's copy onto Dependabot's pin bumps; version 9.11.2 had fixed the smoke job's time limit; version 9.11.1 had fixed the weekly release's wait for checks; version 9.11.0 had added Dependabot alerts in a private repository to G4; version 9.10.0 had added the shared bug workflow; version 9.9.0 added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.11.4, which
+fixed G10's API fuzz on a slow or busy runner; version 9.11.3 had carried the shared skill's copy onto Dependabot's pin bumps; version 9.11.2 had fixed the smoke job's time limit; version 9.11.1 had fixed the weekly release's wait for checks; version 9.11.0 had added Dependabot alerts in a private repository to G4; version 9.10.0 had added the shared bug workflow; version 9.9.0 had added U4, page scores, and S6, service levels, whose item this version writes out; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
 added S5, error reporting for a running service; version 9.5.0 had added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
@@ -265,6 +265,12 @@ For repositories that deploy.
       `main` reach the owner's triage through a failed-run rule (a GitHub "A workflow run
       fails" rule). *check* (a repository with a production compose file names `SENTRY_DSN` and
       `SENTRY_RELEASE` in it, and a tracked manifest names Sentry's SDK; the rest is review)
+- [ ] **S6** Service levels: a running service with an API answers at least 99.5% of its requests
+      without a 5xx and 95% of them within 500 ms, each over 30 days. Both are read from the
+      `http.server.request.duration` histogram its `/metrics` serves (S1), the name ASP.NET Core
+      and OpenTelemetry give it: the 5xx share by its `http.response.status_code` and the 500 ms
+      share from its 0.5 s bucket, one of the bucket edges OpenTelemetry's conventions set.
+      lifekit-stack's alerts watch both levels. *review*
 
 ## 9. UI and UX
 
@@ -307,6 +313,12 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.11.5 changes no rule. It writes out S6, service levels, which version 9.9.0's entry
+  below adds but section 8 left out: its list stopped at S5. S6 stays held in review, so no check
+  changes and a repository changes nothing to keep passing. The self-test now fails when the
+  standard names an item it never writes out, or when a comment calls an item new in a release
+  whose entry does not name it, as `standard/check.sh` did when it called G10 new in 9.9.0; G10
+  came in 9.8.0.
 - Version 9.11.4 changes no rule. It fixes G10's API fuzz on a slow or busy runner. Under the time
   budget Schemathesis gives its coverage phase only a third of the run, and such a runner ran out
   of it before the OpenAPI document's boundary and schema-breaking values went out, so a 5xx on one
