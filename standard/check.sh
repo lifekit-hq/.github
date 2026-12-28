@@ -16,7 +16,7 @@
 #   REPO            owner/name, for messages only
 #
 # File-shaped items run in alint (standard/alint.yml). The items that need "some workflow
-# has X" (C2, G3, G4, G6, S2) run here, because alint's rules judge one file at a time.
+# has X" (C2, G3, G4, G6, S2, S5) run here, because alint's rules judge one file at a time.
 # Exit 1 when any item fails after waivers; A5 (the pull request title) runs in standard.yml
 # and A1 and A9 in health.yml.
 set -euo pipefail
@@ -116,7 +116,7 @@ calls() { # calls <workflow-file-name>: every caller line for one shared workflo
 # C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
 for name in release-please.yml weekly-release.yml; do
   if ! calls "$name" | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
-    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v9.5.0); a repository that ships no release waives C2 with a reason"
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v9.6.0); a repository that ships no release waives C2 with a reason"
   fi
 done
 
@@ -126,15 +126,15 @@ if ((${#workflows[@]})); then
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
     if grep -qE "^$major_tag\$" <<<"$ref"; then
-      add_new G3 "$file" "G3:$line: shared workflow pinned to the major tag '$ref'; pin it to an exact release tag, such as v9.5.0. This warns in versions 8 and 9 and fails from version 10"
+      add_new G3 "$file" "G3:$line: shared workflow pinned to the major tag '$ref'; pin it to an exact release tag, such as v9.6.0. This warns in versions 8 and 9 and fails from version 10"
     elif ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to an exact release tag, such as v9.5.0 (not a branch)"
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to an exact release tag, such as v9.6.0 (not a branch)"
     fi
   done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
-    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v9.5.0)"
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v9.6.0)"
   fi
 done
 # The trigger names under on:, in any of its three forms: a name, a list of names or a map keyed
@@ -150,7 +150,7 @@ if [[ "${PUBLIC:-false}" == true ]]; then
     if grep -qx push <<<"$triggers" && grep -qx schedule <<<"$triggers"; then health_runs=true; fi
   done
   if ! $health_runs; then
-    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v9.5.0)"
+    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v9.6.0)"
   fi
 fi
 
@@ -318,11 +318,33 @@ for file in "${workflows[@]}"; do
 done
 if $deploys; then
   if ! calls smoke.yml | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
-    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.5.0)"
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.6.0)"
   fi
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"
   fi
+fi
+
+# S5 (new in 9.6.0): a repository with a production compose file reports its errors to the shared
+# tracker: the file names the tracker's DSN variable and the release variable, and a tracked
+# manifest names Sentry's SDK for the language. It warns until the next major.
+prod_composes=()
+while IFS= read -r f; do
+  [[ -n "$f" ]] && prod_composes+=("$f")
+done < <(find . -path ./.git -prune -o -path ./node_modules -prune -o -type f \( -iname '*compose*prod*.yml' -o -iname '*compose*prod*.yaml' -o -ipath '*prod*/*compose*.yml' -o -ipath '*prod*/*compose*.yaml' \) -print | sed 's#^\./##' | sort)
+if ((${#prod_composes[@]})); then
+  for f in "${prod_composes[@]}"; do
+    for var in SENTRY_DSN SENTRY_RELEASE; do
+      grep -qE "\b$var\b" "$f" || add_new S5 "$f" "S5: the production compose file does not name $var; a running service reports its errors to the shared tracker with its release set to the deployed commit (REPO-STANDARD.md, S5)"
+    done
+  done
+  sdk_manifests=$( { git ls-files 2>/dev/null || find . -path ./.git -prune -o -type f -print; } | grep -E '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|uv\.lock|go\.mod|[^/]*\.csproj|Directory\.Packages\.props)$' || true)
+  sdk_found=false
+  while IFS= read -r m; do
+    [[ -n "$m" && -f "$m" ]] || continue
+    if grep -qiE '"@sentry/[a-z-]+"|(^|[^a-z-])sentry[-_]sdk|getsentry/sentry-go|Include="Sentry([."]|$)' "$m"; then sdk_found=true; break; fi
+  done <<<"$sdk_manifests"
+  $sdk_found || add_new S5 "${prod_composes[0]}" "S5: this repository has a production compose file but no manifest names Sentry's SDK (@sentry/*, sentry-sdk, sentry-go or the Sentry NuGet package)"
 fi
 
 # P3 is held once VISION.md is: a repository adopting step by step reports the missing
@@ -349,7 +371,7 @@ while IFS=$'\t' read -r item path msg; do
   failed=1
 done <"$violations"
 while IFS=$'\t' read -r item path msg; do
-  [[ -z "${waived[$item]+x}" ]] && echo "::warning file=$path,title=$item (new)::$msg"
+  if [[ -n "${waived[$item]+x}" ]]; then hit[$item]=1; else echo "::warning file=$path,title=$item (new)::$msg"; fi
 done < <(sort -u "$warnings")
 for item in "${!waived[@]}"; do
   # The A items other than A2 are judged elsewhere (the title job, health.yml, review).
