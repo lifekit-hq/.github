@@ -214,7 +214,7 @@ mutate K3-listed-exception-file-gone K3 'true' K3_EXCEPTIONS="gone.ts=1100"
 # G10 (version 9.8): a repository with a user interface calls the shared explore.yml from a scheduled
 # workflow. A new item warns, so a missing call exits 0 with a warning that names it. Intent: the
 # overnight-run part of LIHG-88's plan (a warning item for ui: true repositories that call it nightly).
-g10_caller='printf "name: Explore\non:\n  schedule:\n    - cron: \"0 2 * * *\"\n      timezone: Europe/Dublin\npermissions: {}\njobs:\n  explore:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.9.0\n    with:\n      compose-file: compose.yml\n" > .github/workflows/explore.yml'
+g10_caller='printf "name: Explore\non:\n  schedule:\n    - cron: \"0 2 * * *\"\n      timezone: Europe/Dublin\npermissions: {}\njobs:\n  explore:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.10.0\n    with:\n      compose-file: compose.yml\n" > .github/workflows/explore.yml'
 g10_ui='printf "# Product\n" > PRODUCT.md; printf "# Design\n" > DESIGN.md'
 mutate G10-ui-with-nightly-explore-passes "" "$g10_ui; $g10_caller" UI=true
 mutate G10-ui-without-explore-warns "" "$g10_ui" UI=true
@@ -227,7 +227,7 @@ if ! grep -q 'G10' <<<"$LAST_OUT"; then echo "ok   G10 is silent without a user 
 # U4 (version 9.9): a repository with a user interface calls the shared lighthouse.yml from a workflow
 # triggered by pull_request. It warns until the next major. Intent: the page-api-numbers part of
 # LIHG-88's plan (page scores on a pull request, warning first).
-u4_caller='printf "name: Lighthouse\non:\n  pull_request:\n    paths: [frontend/**]\nconcurrency:\n  group: lh\npermissions: {}\njobs:\n  lighthouse:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.9.0\n    with:\n      serve: npm start\n" > .github/workflows/lighthouse.yml'
+u4_caller='printf "name: Lighthouse\non:\n  pull_request:\n    paths: [frontend/**]\nconcurrency:\n  group: lh\npermissions: {}\njobs:\n  lighthouse:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.10.0\n    with:\n      serve: npm start\n" > .github/workflows/lighthouse.yml'
 u4_warns() { # u4_warns <name> <setup> <expected warning, or empty for none>
   mutate "$1" "" "$g10_ui; $2" UI=true
   if [[ -n "$3" ]]; then
@@ -344,7 +344,8 @@ f7_warns() { # f7_warns <name> <snippet> <text the warning holds>
 }
 f7_silent() { # f7_silent <name> <snippet>
   mutate "$1" "" "$2"
-  if grep -q 'title=F7' <<<"$LAST_OUT"; then echo "FAIL $1 printed an F7 warning"; fails=$((fails + 1)); else echo "ok   $1 is silent"; fi
+  # The fixture holds no copy of the shared skill; that F7 warning is the cases below's.
+  if grep 'title=F7' <<<"$LAST_OUT" | grep -qv 'shared harness skill'; then echo "FAIL $1 printed an F7 warning"; fails=$((fails + 1)); else echo "ok   $1 is silent"; fi
 }
 f7_warns F7-stop-hook-gate-no-git-hook-or-ci-job-warns "$f7_stop" "the Stop hook runs"
 f7_silent F7-stop-hook-gate-also-in-git-hook-passes "$f7_stop; mkdir -p .githooks; printf '#!/bin/sh\nscripts/selftest.sh\n' > .githooks/pre-push"
@@ -354,6 +355,30 @@ f7_warns F7-session-end-hook-warns 'mkdir -p .claude; printf "{\"hooks\":{\"Sess
 f7_warns F7-retired-home-in-agents-md-warns 'printf "\n- Retro cycle: see fleet-policy.\n" >> AGENTS.md' "names a retired home"
 mutate F7-waiver-holds-and-is-not-stale "" "$f7_stop" WAIVERS="F7: gate moves to CI next month"
 if grep -q 'F7 waived' <<<"$LAST_OUT" && ! grep -q 'title=F7' <<<"$LAST_OUT" && ! grep -q 'Stale waiver' <<<"$LAST_OUT"; then echo "ok   F7 waiver prints and is not stale"; else echo "FAIL F7 waiver"; fails=$((fails + 1)); fi
+
+# F7 (new in 9.10.0): the copy of the shared harness skill equals the copy at the pinned tag. It warns
+# (the run passes) and names the path: intent is the task's goal, "a warning check that the copy matches
+# the pinned tag's, and the check names a stale copy". The copy comes from this repository's own skill.
+f7_warnings() { # <copy dir>: the F7 warning lines check.sh prints for it
+  "$check" "$1" 2>&1 | grep '^::warning .*title=F7 (new)' || true
+}
+f7copy="$work/f7-current"
+rm -rf "$f7copy" && cp -r "$here/fixtures/pass" "$f7copy"
+f7_missing=$(f7_warnings "$f7copy")
+if grep -q 'file=.agents/skills/fix-a-defect,title=F7 (new)::F7: the shared harness skill is out of date: .agents/skills/fix-a-defect: missing' <<<"$f7_missing"; then
+  echo "ok   F7 warns that a missing copy is out of date"
+else echo "FAIL F7 missing copy: ${f7_missing:-no warning}"; fails=$((fails + 1)); fi
+mkdir -p "$f7copy/.agents/skills" "$f7copy/.claude/skills"
+cp -R "$here/../../.agents/skills/fix-a-defect" "$f7copy/.agents/skills/fix-a-defect"
+ln -s ../../.agents/skills/fix-a-defect "$f7copy/.claude/skills/fix-a-defect"
+f7_current=$(f7_warnings "$f7copy")
+if [[ -z "$f7_current" ]]; then echo "ok   F7 is quiet for a current copy"; else echo "FAIL F7 current copy: $f7_current"; fails=$((fails + 1)); fi
+printf 'a rule one repository added\n' >>"$f7copy/.agents/skills/fix-a-defect/SKILL.md"
+f7_stale=$(f7_warnings "$f7copy")
+if grep -q 'file=.agents/skills/fix-a-defect/SKILL.md,title=F7 (new)::F7: the shared harness skill is out of date: .agents/skills/fix-a-defect/SKILL.md: differs from the pinned tag' <<<"$f7_stale"; then
+  echo "ok   F7 names a stale copy's file"
+else echo "FAIL F7 stale copy: ${f7_stale:-no warning}"; fails=$((fails + 1)); fi
+run F7-stale-copy-only-warns "$f7copy" ""
 
 # A shared workflow_call workflow with its own top-level concurrency group deadlocks every caller
 # that names the same group (G6 requires the caller to carry one): GitHub cancels the run before

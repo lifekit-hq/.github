@@ -120,7 +120,7 @@ calls() { # calls <workflow-file-name>: every caller line for one shared workflo
 # C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
 for name in release-please.yml weekly-release.yml; do
   if ! calls "$name" | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
-    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v9.9.0); a repository that ships no release waives C2 with a reason"
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v9.10.0); a repository that ships no release waives C2 with a reason"
   fi
 done
 
@@ -130,15 +130,15 @@ if ((${#workflows[@]})); then
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
     if grep -qE "^$major_tag\$" <<<"$ref"; then
-      add_new G3 "$file" "G3:$line: shared workflow pinned to the major tag '$ref'; pin it to an exact release tag, such as v9.9.0. This warns in versions 8 and 9 and fails from version 10"
+      add_new G3 "$file" "G3:$line: shared workflow pinned to the major tag '$ref'; pin it to an exact release tag, such as v9.10.0. This warns in versions 8 and 9 and fails from version 10"
     elif ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to an exact release tag, such as v9.9.0 (not a branch)"
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to an exact release tag, such as v9.10.0 (not a branch)"
     fi
   done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
-    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v9.9.0)"
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v9.10.0)"
   fi
 done
 # The trigger names under on:, in any of its three forms: a name, a list of names or a map keyed
@@ -154,7 +154,7 @@ if [[ "${PUBLIC:-false}" == true ]]; then
     if grep -qx push <<<"$triggers" && grep -qx schedule <<<"$triggers"; then health_runs=true; fi
   done
   if ! $health_runs; then
-    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v9.9.0)"
+    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v9.10.0)"
   fi
 fi
 
@@ -322,7 +322,7 @@ for file in "${workflows[@]}"; do
 done
 if $deploys; then
   if ! calls smoke.yml | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
-    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.9.0)"
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.10.0)"
   fi
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"
@@ -387,7 +387,7 @@ if [[ "${UI:-false}" == true ]]; then
     triggers=$("$yq" -r "$trigger_names" "$file") || continue
     grep -qx schedule <<<"$triggers" && explores=true
   done
-  $explores || add_new G10 "$wf" "G10: a repository with a user interface calls the shared explore.yml from a workflow triggered by schedule (uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.9.0; templates/explore.yml is the caller)"
+  $explores || add_new G10 "$wf" "G10: a repository with a user interface calls the shared explore.yml from a workflow triggered by schedule (uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.10.0; templates/explore.yml is the caller)"
 fi
 
 # U4 (new in 9.9.0): a repository with a user interface measures its pages on a pull request: a
@@ -400,7 +400,16 @@ if [[ "${UI:-false}" == true ]]; then
     triggers=$("$yq" -r "$trigger_names" "$file") || continue
     grep -qx pull_request <<<"$triggers" && measures=true
   done
-  $measures || add_new U4 "$wf" "U4: a repository with a user interface calls the shared lighthouse.yml from a workflow triggered by pull_request (uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.9.0; templates/lighthouse.yml is the caller)"
+  $measures || add_new U4 "$wf" "U4: a repository with a user interface calls the shared lighthouse.yml from a workflow triggered by pull_request (uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.10.0; templates/lighthouse.yml is the caller)"
+fi
+
+# F7 (new in 9.10.0): the shared harness skill's copy equals the copy at the pinned tag. A repository
+# whose copy is missing or has drifted warns, naming each path, until the next major. This repository
+# is the source, so it passes against itself.
+if stale=$("$here/harness-sync.sh" check "$here/.." "$PWD"); then :; else
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && add_new F7 "${line%%:*}" "F7: the shared harness skill is out of date: $line. The weekly harness-sync.yml opens the pull request that fixes it (REPO-STANDARD.md, F7)"
+  done <<<"$stale"
 fi
 
 # P3 is held once VISION.md is: a repository adopting step by step reports the missing
