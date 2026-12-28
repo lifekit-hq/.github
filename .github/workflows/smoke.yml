@@ -8,7 +8,7 @@ name: Smoke (reusable)
 #
 #   smoke:
 #     needs: deploy
-#     uses: lifekit-hq/.github/.github/workflows/smoke.yml@v2
+#     uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.11.2
 #     with:
 #       base-url: ${{ vars.FRONTEND_BASE_URL }}
 #       runner: '["self-hosted", "lifekit-vps"]'
@@ -17,7 +17,9 @@ name: Smoke (reusable)
 #       smoke-password: ${{ secrets.E2E_LIVE_LOGTO_PASSWORD }}
 #
 # The journeys are the caller's Playwright specs under `<directory>/<e2e-dir>`; AGENTS.md lists
-# them. They stay under five minutes and assert outcomes.
+# them. They assert outcomes and finish within five minutes, retries included (S2). Playwright's
+# global timeout stops them there and fails the run, so the results of the journeys that finished
+# still go through the scrub and the upload; the journey it stops leaves none.
 
 on:
   workflow_call:
@@ -65,7 +67,11 @@ jobs:
   smoke:
     name: Live e2e smoke (deployed stack)
     runs-on: ${{ fromJSON(inputs.runner) }}
-    timeout-minutes: 5
+    # The journeys' five minutes, plus five for what runs around them: the checkout, a browser image
+    # a cold runner pulls, the npm install (35 to 56 s on a self-hosted runner) and the result steps.
+    # A job limit cancels the job, and a cancelled job skips the scrub and the upload, so the limit
+    # must never be what stops the journeys.
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -90,6 +96,9 @@ jobs:
           CONFIG: ${{ inputs.config }}
           E2E_DIR: ${{ inputs.e2e-dir }}
           PLAYWRIGHT_VERSION: ${{ inputs.playwright-version }}
+          # S2's five minutes for the whole run, retries included. The wrapper config keeps a
+          # shorter globalTimeout the caller's config sets.
+          JOURNEYS_TIMEOUT_MS: "300000"
         run: |
           set -euo pipefail
           # Secrets are masked automatically; mask the values explicitly too so a derived or
@@ -143,12 +152,12 @@ jobs:
           docker run --rm --network "$name" --user "$(id -u):$(id -g)" -e HOME=/tmp \
             -e CI=true -e E2E_LIVE_LOGTO_EMAIL -e E2E_LIVE_LOGTO_PASSWORD \
             -e E2E_LIVE_BASE_URL="$BASE_URL" -e PROXY_SERVER="http://$gateway:3128" \
-            -e E2E_DIR -e CONFIG -e PLAYWRIGHT_VERSION \
+            -e E2E_DIR -e CONFIG -e PLAYWRIGHT_VERSION -e JOURNEYS_TIMEOUT_MS="$JOURNEYS_TIMEOUT_MS" \
             -v "$PWD/$DIRECTORY:/repo:ro" -v "$work:/work" -w /work \
             "$image" \
             bash -c 'cp -r "/repo/$E2E_DIR" "/repo/$CONFIG" . \
               && npm i --no-save --no-audit --no-fund "@playwright/test@$PLAYWRIGHT_VERSION" \
-              && printf "import base from \"./%s\";\nexport default { ...base, use: { ...base.use, proxy: { server: process.env.PROXY_SERVER } } };\n" "${CONFIG%.ts}" > smoke.proxy.config.ts \
+              && printf "import base from \"./%s\";\nexport default { ...base, globalTimeout: Math.min(base.globalTimeout || Infinity, Number(process.env.JOURNEYS_TIMEOUT_MS)), use: { ...base.use, proxy: { server: process.env.PROXY_SERVER } } };\n" "${CONFIG%.ts}" > smoke.proxy.config.ts \
               && npx playwright test --config smoke.proxy.config.ts'
 
       # Playwright records what the journeys type (the page snapshot in error-context.md, the
