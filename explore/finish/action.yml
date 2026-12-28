@@ -1,0 +1,58 @@
+name: Keep what a failed exploration found
+description: Collects the stack's error logs, scrubs every file of the results of the sign-in's values, uploads the folder when the run failed, and removes the stack. Used by explore.yml's two drivers.
+
+inputs:
+  compose-file:
+    description: The caller's compose file
+    required: true
+  failed:
+    description: "'true' when an earlier step of the job failed; a composite action's own failure() cannot see the job's steps"
+    required: true
+  artifact:
+    description: The name of the uploaded artifact
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Collect the stack's error logs
+      id: logs
+      shell: bash
+      env:
+        COMPOSE_FILE_INPUT: ${{ inputs.compose-file }}
+        EXPLORE_RESULTS: ${{ github.workspace }}/explore-results
+      run: |
+        mkdir -p "$EXPLORE_RESULTS"
+        docker compose -p explore -f "$COMPOSE_FILE_INPUT" logs --no-color --timestamps 2>&1 \
+          | grep -iE '\b(error|fatal|exception|critical|panic)\b' > "$EXPLORE_RESULTS/stack-errors.log" || true
+
+    # Only a scrub that finished uploads: if it failed or was skipped, a result may still hold a
+    # sign-in value, so the upload below waits for this step to succeed.
+    - name: Scrub the results
+      id: scrub
+      shell: bash
+      env:
+        EXPLORE_RESULTS: ${{ github.workspace }}/explore-results
+        EXPLORE_STATE: ${{ runner.temp }}/explore-state.json
+        EXPLORE_TOKEN_FILE: ${{ runner.temp }}/explore-token
+      run: |
+        explore="$GITHUB_WORKSPACE/.standard/explore"
+        python3 -I "$explore/secrets-from-state.py" "$EXPLORE_STATE" "$EXPLORE_TOKEN_FILE" > "$RUNNER_TEMP/explore-secrets"
+        python3 -I "$explore/scrub.py" "$EXPLORE_RESULTS" "$RUNNER_TEMP/explore-secrets"
+        rm -f "$RUNNER_TEMP/explore-secrets"
+
+    - name: Keep the trace and logs
+      if: inputs.failed == 'true' && steps.scrub.outcome == 'success'
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ github.workspace }}/explore-results
+        if-no-files-found: ignore
+        retention-days: 14
+
+    - name: Remove the stack
+      if: always()
+      shell: bash
+      env:
+        COMPOSE_FILE_INPUT: ${{ inputs.compose-file }}
+      run: docker compose -p explore -f "$COMPOSE_FILE_INPUT" down -v --remove-orphans

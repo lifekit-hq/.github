@@ -1,0 +1,13 @@
+{
+  "name": "explore",
+  "private": true,
+  "type": "module",
+  "description": "The random-user driver of explore.yml: Playwright steered by fast-check's model-based runner.",
+  "scripts": {
+    "random-user": "node random-user/run.mjs"
+  },
+  "dependencies": {
+    "@playwright/test": "1.66.1",
+    "fast-check": "5.0.1"
+  }
+}
