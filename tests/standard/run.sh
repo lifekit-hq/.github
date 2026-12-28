@@ -299,6 +299,29 @@ for path in "$here"/../../.github/workflows/*.yml; do
   fi
 done
 
+# F7 (version 9.7): AGENTS.md names no retired home, and a gate a hook event other than PreToolUse and
+# PostToolUse runs is also run by a git hook or a CI job, because Infinitary runs only those two events.
+# The settings are finance-sentry's shape: a Stop hook that runs the repository's self-test script.
+f7_stop='mkdir -p .claude; cat > .claude/settings.json <<'"'"'J'"'"'
+{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"\"$CLAUDE_PROJECT_DIR\"/scripts/selftest.sh"}]}]}}
+J'
+f7_warns() { # f7_warns <name> <snippet> <text the warning holds>
+  mutate "$1" "" "$2"
+  if grep -q "^::warning file=[^,]*,title=F7 (new)::.*$3" <<<"$LAST_OUT"; then echo "ok   $1 warns"; else echo "FAIL $1 printed no F7 warning holding '$3'"; fails=$((fails + 1)); fi
+}
+f7_silent() { # f7_silent <name> <snippet>
+  mutate "$1" "" "$2"
+  if grep -q 'title=F7' <<<"$LAST_OUT"; then echo "FAIL $1 printed an F7 warning"; fails=$((fails + 1)); else echo "ok   $1 is silent"; fi
+}
+f7_warns F7-stop-hook-gate-no-git-hook-or-ci-job-warns "$f7_stop" "the Stop hook runs"
+f7_silent F7-stop-hook-gate-also-in-git-hook-passes "$f7_stop; mkdir -p .githooks; printf '#!/bin/sh\nscripts/selftest.sh\n' > .githooks/pre-push"
+f7_silent F7-stop-hook-gate-also-in-ci-job-passes "$f7_stop; printf '      - run: scripts/selftest.sh\n' >> .github/workflows/ci.yml"
+f7_silent F7-pre-and-post-tool-use-hooks-pass 'mkdir -p .claude; printf "{\"hooks\":{\"PreToolUse\":[{\"hooks\":[{\"command\":\"guard.sh\"}]}],\"PostToolUse\":[{\"hooks\":[{\"command\":\"fmt.sh\"}]}]}}" > .claude/settings.json'
+f7_warns F7-session-end-hook-warns 'mkdir -p .claude; printf "{\"hooks\":{\"SessionEnd\":[{\"hooks\":[{\"command\":\"npm run lint\"}]}]}}" > .claude/settings.json' "the SessionEnd hook runs"
+f7_warns F7-retired-home-in-agents-md-warns 'printf "\n- Retro cycle: see fleet-policy.\n" >> AGENTS.md' "names a retired home"
+mutate F7-waiver-holds-and-is-not-stale "" "$f7_stop" WAIVERS="F7: gate moves to CI next month"
+if grep -q 'F7 waived' <<<"$LAST_OUT" && ! grep -q 'title=F7' <<<"$LAST_OUT" && ! grep -q 'Stale waiver' <<<"$LAST_OUT"; then echo "ok   F7 waiver prints and is not stale"; else echo "FAIL F7 waiver"; fails=$((fails + 1)); fi
+
 # A shared workflow_call workflow with its own top-level concurrency group deadlocks every caller
 # that names the same group (G6 requires the caller to carry one): GitHub cancels the run before
 # any job starts. Callers own concurrency, so no reusable workflow may declare it.

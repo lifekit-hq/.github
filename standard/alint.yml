@@ -184,3 +184,12 @@ rules:
     pattern: 'gitleaks/releases/download|googleapis/release-please-action|merge:auto|merge:review'
     level: error
     message: "T1: this workflow re-implements shared tooling (secret scan, release-please, merge class); call lifekit-hq/.github instead"
+
+  # F7 (new in 9.7.0): AGENTS.md points to no retired home. The rule only warns until the next
+  # major; check.sh reads a warning-level result as add_new.
+  - id: F7-retired-names
+    kind: file_content_forbidden
+    paths: AGENTS.md
+    pattern: '(?i)fleet-policy|first-?mate'
+    level: warning
+    message: "F7: AGENTS.md names a retired home (fleet-policy, firstmate); a repository's rules live in the repository or in a shared piece it pins, and engineering facts stay in the repository (REPO-STANDARD.md, F7)"
