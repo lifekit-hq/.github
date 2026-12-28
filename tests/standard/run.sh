@@ -211,6 +211,19 @@ mutate K3-listed-exception-stale-cap K3 'for i in $(seq 1 1100); do echo "const 
 mutate K3-listed-exception-file-under-limit K3 'for i in $(seq 1 900); do echo "const a$i = $i;"; done > big.ts' K3_EXCEPTIONS="big.ts=1100"
 mutate K3-listed-exception-file-gone K3 'true' K3_EXCEPTIONS="gone.ts=1100"
 
+# G10 (version 9.8): a repository with a user interface calls the shared explore.yml from a scheduled
+# workflow. A new item warns, so a missing call exits 0 with a warning that names it. Intent: the
+# overnight-run part of LIHG-88's plan (a warning item for ui: true repositories that call it nightly).
+g10_caller='printf "name: Explore\non:\n  schedule:\n    - cron: \"0 2 * * *\"\n      timezone: Europe/Dublin\npermissions: {}\njobs:\n  explore:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.8.0\n    with:\n      compose-file: compose.yml\n" > .github/workflows/explore.yml'
+g10_ui='printf "# Product\n" > PRODUCT.md; printf "# Design\n" > DESIGN.md'
+mutate G10-ui-with-nightly-explore-passes "" "$g10_ui; $g10_caller" UI=true
+mutate G10-ui-without-explore-warns "" "$g10_ui" UI=true
+if grep -q '^::warning file=[^,]*,title=G10 (new)::.*explore.yml' <<<"$LAST_OUT"; then echo "ok   G10 missing call warns"; else echo "FAIL G10 missing call printed no warning"; fails=$((fails + 1)); fi
+mutate G10-ui-explore-not-scheduled-warns "" "$g10_ui; $g10_caller; sed -i '/schedule:/,+2d; s/^on:/on:\n  workflow_dispatch:/' .github/workflows/explore.yml" UI=true
+if grep -q '^::warning file=[^,]*,title=G10 (new)::' <<<"$LAST_OUT"; then echo "ok   G10 unscheduled call warns"; else echo "FAIL G10 unscheduled call printed no warning"; fails=$((fails + 1)); fi
+mutate G10-no-ui-needs-no-explore-passes "" "true"
+if ! grep -q 'G10' <<<"$LAST_OUT"; then echo "ok   G10 is silent without a user interface"; else echo "FAIL G10 spoke without ui: true"; fails=$((fails + 1)); fi
+
 # Waivers: one with a reason turns a failure into a printed line; one without fails; one for an item that passes warns.
 mutate waiver-with-reason-passes-and-prints "" "rm VISION.md; sed -i 's/ See \[VISION.md\](VISION.md)\.//' AGENTS.md" WAIVERS="F4: vision lands with the adoption change"
 case "$LAST_OUT" in

@@ -1,0 +1,169 @@
+name: Explore (reusable)
+
+# The nightly exploration of a kept app (REPO-STANDARD.md G10): a throwaway copy of its stack, its
+# test data, never production, driven two ways for a time budget:
+#
+#   random user  Playwright steered by fast-check's model-based runner (explore/random-user). It
+#                clicks a random visible enabled control, types realistic and edge-case text,
+#                numbers and dates into a random field, goes back, reloads and switches between
+#                phone and desktop size. After each step it fails on an uncaught page error, a
+#                console error, a response of 500 or above, or an empty main region. fast-check
+#                shrinks a failure to the shortest path; the run prints the seed, the path and the
+#                one command that replays it.
+#   API fuzz     Schemathesis, pinned by hash (explore/api-fuzz), in stateful mode against the
+#                OpenAPI document; fails on a 5xx or an answer that breaks the schema.
+#
+# A failed run keeps the Playwright trace and the stack's error logs as an artifact, scrubbed of
+# the sign-in's values. A failed run on main reaches triage through the caller's S5 failed-run rule.
+# Gremlins.js was checked and skipped: its last release is from 2020 and it never fails a run.
+#
+# A reusable workflow cannot carry its own schedule, so the caller runs it at 02:00 Europe/Dublin
+# (templates/explore.yml is the caller). The caller's commands run from its checkout:
+#   load-data  loads the test data into the running stack; BASE_URL is set.
+#   sign-in    signs in the stack's test user; BASE_URL is set. It writes a Playwright storage
+#              state to $EXPLORE_STATE and, for the API fuzz, a bearer token to $EXPLORE_TOKEN_FILE.
+#
+#   explore:
+#     permissions:
+#       contents: read
+#     uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.8.0
+#     with:
+#       compose-file: compose.explore.yml
+#       load-data: scripts/load-test-data.sh
+#       base-url: http://localhost:8080
+#       openapi-url: http://localhost:8080/openapi.json
+#       sign-in: node scripts/explore-sign-in.mjs
+
+on:
+  workflow_call:
+    inputs:
+      compose-file:
+        description: "The caller's compose file for a throwaway copy of its stack, relative to its root"
+        required: true
+        type: string
+      load-data:
+        description: "The command that loads the stack's test data"
+        required: true
+        type: string
+      base-url:
+        description: "The app's origin as this runner reaches it; it must be localhost"
+        required: true
+        type: string
+      openapi-url:
+        description: "The URL of the app's OpenAPI document; it must be localhost"
+        required: true
+        type: string
+      sign-in:
+        description: "The command that signs in the stack's test user (see the header)"
+        required: true
+        type: string
+      minutes:
+        description: "The time budget of each driver, in minutes; at most 60, since each job stops at 90 minutes counting setup and shrinking"
+        required: false
+        type: number
+        default: 20
+      seed:
+        description: "The random seed, shared by both drivers; empty means the run number"
+        required: false
+        type: string
+        default: ""
+      standard-ref:
+        description: "The tag whose drivers to run. Callers leave it unset: the default is this workflow's own exact release tag. It exists so the self-test can run the commit under test."
+        required: false
+        type: string
+        default: "v9.8.0"
+
+permissions: {}
+
+jobs:
+  random-user:
+    name: random user
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      EXPLORE_MINUTES: ${{ inputs.minutes }}
+      EXPLORE_SEED: ${{ inputs.seed != '' && inputs.seed || github.run_number }}
+      EXPLORE_BASE_URL: ${{ inputs.base-url }}
+      EXPLORE_RESULTS: ${{ github.workspace }}/explore-results
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Refuse a target that is not on this runner
+        env:
+          BASE_URL: ${{ inputs.base-url }}
+          OPENAPI_URL: ${{ inputs.openapi-url }}
+        run: .standard/explore/local-only.sh "$BASE_URL" "$OPENAPI_URL"
+      - name: Install the driver
+        run: |
+          npm ci --prefix .standard/explore
+          npm exec --prefix .standard/explore -- playwright install --with-deps chromium
+      - uses: ./.standard/explore/stack
+        with:
+          compose-file: ${{ inputs.compose-file }}
+          load-data: ${{ inputs.load-data }}
+          sign-in: ${{ inputs.sign-in }}
+          base-url: ${{ inputs.base-url }}
+      - name: Explore as a random user
+        run: node .standard/explore/random-user/run.mjs
+      - uses: ./.standard/explore/finish
+        if: always()
+        with:
+          compose-file: ${{ inputs.compose-file }}
+          failed: ${{ job.status == 'failure' }}
+          artifact: explore-random-user
+
+  api-fuzz:
+    name: API fuzz
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      EXPLORE_MINUTES: ${{ inputs.minutes }}
+      EXPLORE_SEED: ${{ inputs.seed != '' && inputs.seed || github.run_number }}
+      EXPLORE_OPENAPI_URL: ${{ inputs.openapi-url }}
+      EXPLORE_RESULTS: ${{ github.workspace }}/explore-results
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Refuse a target that is not on this runner
+        env:
+          BASE_URL: ${{ inputs.base-url }}
+          OPENAPI_URL: ${{ inputs.openapi-url }}
+        run: .standard/explore/local-only.sh "$BASE_URL" "$OPENAPI_URL"
+      - uses: ./.standard/explore/stack
+        with:
+          compose-file: ${{ inputs.compose-file }}
+          load-data: ${{ inputs.load-data }}
+          sign-in: ${{ inputs.sign-in }}
+          base-url: ${{ inputs.base-url }}
+      - name: Fuzz the API
+        run: .standard/explore/api-fuzz/run.sh
+      - uses: ./.standard/explore/finish
+        if: always()
+        with:
+          compose-file: ${{ inputs.compose-file }}
+          failed: ${{ job.status == 'failure' }}
+          artifact: explore-api-fuzz

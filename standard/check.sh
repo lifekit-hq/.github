@@ -16,7 +16,7 @@
 #   REPO            owner/name, for messages only
 #
 # File-shaped items run in alint (standard/alint.yml). The items that need "some workflow
-# has X" (C2, G3, G4, G6, S2, S5, F7's hook gate) run here, because alint's rules judge one file at a time.
+# has X" (C2, G3, G4, G6, G10, S2, S5, F7's hook gate) run here, because alint's rules judge one file at a time.
 # Exit 1 when any item fails after waivers; A5 (the pull request title) runs in standard.yml
 # and A1 and A9 in health.yml.
 set -euo pipefail
@@ -120,7 +120,7 @@ calls() { # calls <workflow-file-name>: every caller line for one shared workflo
 # C2: release-please.yml and weekly-release.yml call the shared ones at a version tag.
 for name in release-please.yml weekly-release.yml; do
   if ! calls "$name" | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
-    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v9.7.0); a repository that ships no release waives C2 with a reason"
+    add C2 "$wf/$name" "C2: call the shared $name from lifekit-hq/.github at a version tag (uses: lifekit-hq/.github/.github/workflows/$name@v9.8.0); a repository that ships no release waives C2 with a reason"
   fi
 done
 
@@ -130,15 +130,15 @@ if ((${#workflows[@]})); then
     ref=${text##*@}
     ref=${ref%%[[:space:]#]*}
     if grep -qE "^$major_tag\$" <<<"$ref"; then
-      add_new G3 "$file" "G3:$line: shared workflow pinned to the major tag '$ref'; pin it to an exact release tag, such as v9.7.0. This warns in versions 8 and 9 and fails from version 10"
+      add_new G3 "$file" "G3:$line: shared workflow pinned to the major tag '$ref'; pin it to an exact release tag, such as v9.8.0. This warns in versions 8 and 9 and fails from version 10"
     elif ! grep -qE "^$tag\$" <<<"$ref"; then
-      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to an exact release tag, such as v9.7.0 (not a branch)"
+      add G3 "$file" "G3:$line: shared workflow pinned to '$ref'; pin it to an exact release tag, such as v9.8.0 (not a branch)"
     fi
   done < <(grep -HnE "uses:[[:space:]]*$shared/[A-Za-z0-9_.-]+@" "${workflows[@]}" 2>/dev/null || true)
 fi
 for name in standard.yml secrets-scan.yml; do
   if ! calls "$name" | grep -q .; then
-    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v9.7.0)"
+    add G3 "$wf" "G3: no workflow calls the shared $name (uses: lifekit-hq/.github/.github/workflows/$name@v9.8.0)"
   fi
 done
 # The trigger names under on:, in any of its three forms: a name, a list of names or a map keyed
@@ -154,7 +154,7 @@ if [[ "${PUBLIC:-false}" == true ]]; then
     if grep -qx push <<<"$triggers" && grep -qx schedule <<<"$triggers"; then health_runs=true; fi
   done
   if ! $health_runs; then
-    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v9.7.0)"
+    add G3 "$wf" "G3: a public repository calls the shared health.yml on main and weekly, from a workflow triggered by push and schedule (uses: lifekit-hq/.github/.github/workflows/health.yml@v9.8.0)"
   fi
 fi
 
@@ -322,7 +322,7 @@ for file in "${workflows[@]}"; do
 done
 if $deploys; then
   if ! calls smoke.yml | grep -qE "@($tag|$major_tag)([[:space:]]|\$)"; then
-    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.7.0)"
+    add S2 "$wf" "S2: this repository deploys; call the shared smoke.yml after the deploy job (uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.8.0)"
   fi
   if ! grep -qE '^## Smoke journeys' AGENTS.md 2>/dev/null; then
     add S2 "AGENTS.md" "S2: this repository deploys; AGENTS.md needs a '## Smoke journeys' section listing the journeys"
@@ -375,6 +375,19 @@ if [[ -f .claude/settings.json ]] && jq -e . .claude/settings.json >/dev/null 2>
     fi
     $covered || add_new F7 ".claude/settings.json" "F7: the $event hook runs '$cmd', which no git hook or CI job also runs; Infinitary runs only PreToolUse and PostToolUse hooks, so a crew task never runs this gate. Run it from a git hook or a CI job as well (REPO-STANDARD.md, F7)"
   done < <(jq -r '(.hooks // {}) | to_entries[] | select(.key != "PreToolUse" and .key != "PostToolUse") | .key as $e | .value[]? | (.hooks // [])[]? | select(.command != null) | [$e, .command] | @tsv' .claude/settings.json)
+fi
+
+# G10 (new in 9.8.0): a repository with a user interface explores a throwaway copy of itself every
+# night: a workflow that runs on a schedule calls the shared explore.yml. It warns until the next
+# major. The rest of the item (the throwaway stack, test data, 02:00 Europe/Dublin) stays in review.
+if [[ "${UI:-false}" == true ]]; then
+  explores=false
+  for file in "${workflows[@]}"; do
+    grep -qE "uses:[[:space:]]*$shared/explore\.yml@" "$file" || continue
+    triggers=$("$yq" -r "$trigger_names" "$file") || continue
+    grep -qx schedule <<<"$triggers" && explores=true
+  done
+  $explores || add_new G10 "$wf" "G10: a repository with a user interface calls the shared explore.yml from a workflow triggered by schedule (uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.8.0; templates/explore.yml is the caller)"
 fi
 
 # P3 is held once VISION.md is: a repository adopting step by step reports the missing

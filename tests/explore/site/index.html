@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explore self-test page</title>
+</head>
+<body>
+  <main>
+    <h1>Budget notes</h1>
+    <label>Note <input name="note" type="text"></label>
+    <button id="add">Add note</button>
+    <ul id="notes"></ul>
+    <h2>Setup</h2>
+    <button id="step-one">Step one</button>
+    <button id="step-two" disabled>Step two</button>
+    <button id="step-three" disabled>Step three</button>
+  </main>
+  <script>
+    // The path a random user needs: three clicks in order. Reloading starts over, so the path
+    // is exactly these three steps whatever else a failing run did around them.
+    const note = document.querySelector('[name=note]');
+    document.getElementById('add').addEventListener('click', () => {
+      const item = document.createElement('li');
+      item.textContent = note.value || 'empty note';
+      document.getElementById('notes').append(item);
+    });
+    const [one, two, three] = ['step-one', 'step-two', 'step-three'].map((id) => document.getElementById(id));
+    one.addEventListener('click', () => { two.disabled = false; });
+    two.addEventListener('click', () => { three.disabled = false; });
+    three.addEventListener('click', () => {
+      throw new Error('the third step broke the page'); // THROW-GUARD
+    });
+  </script>
+</body>
+</html>

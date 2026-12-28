@@ -1,8 +1,8 @@
 # Repository gold standard
 
-Version 9.7.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.8.0. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.6.1, which fixed the weekly release; version 9.6.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.7.0, which added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
 added S5, error reporting for a running service; version 9.5.0 had added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
@@ -203,6 +203,20 @@ Each kind of release has one test: does an app have to change anything? Only a y
       sleep. A test file, helper or stand-in a change edits is brought to these rules in the same
       pull request. A test a change adds is run once against code it should reject and seen to
       fail. *review*
+- [ ] **G10** A repository with a user interface explores a throwaway copy of itself every night, so
+      bugs surface before a person meets them. It calls the shared `explore.yml` from a workflow
+      triggered by `schedule`, at 02:00 Europe/Dublin (the `timezone` key of a schedule), on a
+      GitHub-hosted `ubuntu-24.04` runner. The run starts the repository's own compose file as a
+      throwaway stack, loads test data (never production data) and signs in a test user. A random
+      user (Playwright steered by fast-check's model-based runner) and an API fuzz (Schemathesis in
+      stateful mode against the OpenAPI document) run for the time budget, 20 minutes each by
+      default, from a seed that defaults to the run number. A step fails on an uncaught page error,
+      a console error, a response of 500 or above or an empty main region; an API answer fails on a
+      5xx or a broken schema. A failure prints its seed, its shortest path and the command that
+      replays it, and keeps a scrubbed Playwright trace and the stack's error logs. A failed run on
+      `main` reaches triage through S5's failed-run rule. *check* (a repository with `ui: true`
+      calls `explore.yml` from a scheduled workflow; the throwaway stack and the test data stay in
+      review; the item warns until version 10)
 
 ## 7. Code
 
@@ -266,11 +280,19 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 | Shared piece | Home |
 | --- | --- |
-| `standard.yml`, `health.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml`, `python-ci.yml`, `dependabot-auto-merge.yml`; `AGENTS.md`, `VISION.md` and `README.md` templates; community files and issue and pull request templates | lifekit-hq/.github |
+| `standard.yml`, `health.yml`, `secrets-scan.yml`, `release-please.yml`, `weekly-release.yml`, `smoke.yml`, `explore.yml`, `python-ci.yml`, `dependabot-auto-merge.yml`; `AGENTS.md`, `VISION.md` and `README.md` templates; community files and issue and pull request templates | lifekit-hq/.github |
 | `screen-baselines.yml`, `@lifekit-hq/*` packages, lint and format presets | lifekit-common |
 
 ## Adoption
 
+- Version 9.8.0 adds G10, the nightly exploration, and the shared `explore.yml` with the two
+  drivers it runs (`explore/`). `check` in `standard.yml` warns when a repository with `ui: true`
+  calls no `explore.yml` from a scheduled workflow, and `G10:` waives it with a reason; it fails
+  from version 10 like every new item. The workflow takes the caller's compose file, the command
+  that loads its test data, the base and OpenAPI URLs (which must be localhost, so it never runs
+  against a deployed app), the sign-in command, minutes and a seed. A repository adopts it by copying
+  `templates/explore.yml` and writing a compose file, a data command and a sign-in command. Version
+  9.8.0 changes no other rule.
 - Version 9.7.0 adds F7, G9 and K5, and widens K1. All are held in review except F7's two
   warnings, which run in `check` and fail from version 10 like every new item; `F7:` waives them
   with a reason. F7 warns when `AGENTS.md` names fleet-policy or firstmate, and when a command under

@@ -1,0 +1,51 @@
+name: Throwaway stack
+description: Brings up the caller's compose stack on this runner, loads its test data and signs in its test user. Used by explore.yml's two drivers.
+
+inputs:
+  compose-file:
+    description: The caller's compose file
+    required: true
+  load-data:
+    description: The command that loads the stack's test data
+    required: true
+  sign-in:
+    description: The command that signs in the test user
+    required: true
+  base-url:
+    description: The stack's origin as the runner reaches it
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Inputs reach the shell as environment variables, never spliced into the script text.
+    - name: Start the stack
+      shell: bash
+      env:
+        COMPOSE_FILE_INPUT: ${{ inputs.compose-file }}
+      run: |
+        docker compose -p explore -f "$COMPOSE_FILE_INPUT" up -d --build --wait --wait-timeout 300
+
+    - name: Load the test data
+      shell: bash
+      env:
+        LOAD_DATA: ${{ inputs.load-data }}
+        BASE_URL: ${{ inputs.base-url }}
+      run: bash --noprofile --norc -eo pipefail -c "$LOAD_DATA"
+
+    # The command writes a Playwright storage state to EXPLORE_STATE and, for the API, a bearer
+    # token to EXPLORE_TOKEN_FILE. A stack with no sign-in writes neither and is explored as a
+    # visitor.
+    - name: Sign in the test user
+      shell: bash
+      env:
+        SIGN_IN: ${{ inputs.sign-in }}
+        BASE_URL: ${{ inputs.base-url }}
+        EXPLORE_STATE: ${{ runner.temp }}/explore-state.json
+        EXPLORE_TOKEN_FILE: ${{ runner.temp }}/explore-token
+      run: |
+        bash --noprofile --norc -eo pipefail -c "$SIGN_IN"
+        {
+          [[ -s "$EXPLORE_STATE" ]] && echo "EXPLORE_STATE=$EXPLORE_STATE"
+          [[ -s "$EXPLORE_TOKEN_FILE" ]] && echo "EXPLORE_TOKEN_FILE=$EXPLORE_TOKEN_FILE"
+        } >> "$GITHUB_ENV" || true

@@ -1,0 +1,22 @@
+# The throwaway stack of explore-self-test.yml: the stand-in app serving the self-test page with its
+# throw removed, so the shared workflow's passing path is exercised end to end.
+services:
+  app:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ./:/app:ro
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8080"
+    command:
+      - sh
+      - -c
+      - mkdir /site && sed '/THROW-GUARD/d' site/index.html > /site/index.html && exec node server.mjs /site
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/openapi.json"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

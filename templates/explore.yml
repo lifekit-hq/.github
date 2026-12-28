@@ -1,0 +1,35 @@
+# Copy to .github/workflows/explore.yml (REPO-STANDARD.md G10). A repository with a user interface
+# explores a throwaway copy of itself every night: a random user and an API fuzz, never against
+# production. A failed run on main reaches triage through the S5 failed-run rule.
+#
+# compose-file  a compose file that starts the app and what it needs, with test data only
+# load-data     the command that loads the test data into the running stack; BASE_URL is set
+# sign-in       the command that signs in the test user; it writes a Playwright storage state to
+#               $EXPLORE_STATE and, for the API, a bearer token to $EXPLORE_TOKEN_FILE
+name: Explore
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+      timezone: "Europe/Dublin"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Replay a run: the seed a failed run printed"
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  explore:
+    permissions:
+      contents: read
+    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.8.0
+    with:
+      compose-file: compose.explore.yml
+      load-data: scripts/load-test-data.sh
+      base-url: http://localhost:8080
+      openapi-url: http://localhost:8080/openapi.json
+      sign-in: node scripts/explore-sign-in.mjs
+      seed: ${{ inputs.seed }}

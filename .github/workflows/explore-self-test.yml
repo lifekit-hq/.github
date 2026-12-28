@@ -1,0 +1,67 @@
+name: Explore self-test
+
+# Runs explore.yml's drivers from the same commit: tests/explore/run.sh holds the cases (a page that
+# throws after a three-step path fails and shrinks to those steps, and passes with the throw removed;
+# an API fuzz that fails on a 5xx), and the second job calls the shared workflow itself against a
+# throwaway stack. It runs only when the workflow, the drivers or the test change, since it installs
+# a browser.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/explore.yml
+      - .github/workflows/explore-self-test.yml
+      - explore/**
+      - tests/explore/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/explore.yml
+      - .github/workflows/explore-self-test.yml
+      - explore/**
+      - tests/explore/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  drivers:
+    name: the drivers fail on a bug and pass without it
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the drivers
+        run: |
+          npm ci --prefix explore
+          npm exec --prefix explore -- playwright install --with-deps chromium
+      - name: Run the cases
+        run: tests/explore/run.sh
+
+  # The shared workflow, called as a caller would, with the page's throw removed by the stack itself.
+  workflow-passes-on-a-healthy-stack:
+    name: explore.yml passes on a healthy stack
+    permissions:
+      contents: read
+    uses: ./.github/workflows/explore.yml
+    with:
+      standard-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      compose-file: tests/explore/compose.yml
+      load-data: ":"
+      sign-in: ":"
+      base-url: http://localhost:8080
+      openapi-url: http://localhost:8080/openapi.json
+      minutes: 1
