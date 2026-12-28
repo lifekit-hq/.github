@@ -49,6 +49,20 @@ mutate() {
   run "$name" "$copy" "$expected" "$@"
 }
 
+# warns <name> <item> <shell snippet run inside the copy> [env...]: passes, and names <item> as a new warning
+warns() {
+  local name=$1 item=$2 snippet=$3
+  shift 3
+  mutate "$name" "" "$snippet" "$@"
+  if grep -qF "::warning file=" <<<"$LAST_OUT" && grep -qF "title=$item (new)::" <<<"$LAST_OUT"; then
+    echo "ok   $name warns $item (new)"
+  else
+    echo "FAIL $name: no $item (new) warning"
+    printf '     | %s\n' "${LAST_OUT//$'\n'/$'\n'     | }"
+    fails=$((fails + 1))
+  fi
+}
+
 run pass "$here/fixtures/pass" ""
 run fail-finance-sentry-before-the-standard "$here/fixtures/fail-finance-sentry" "A2 C2 F3 F4 G3 G4 G6 S2 T1"
 
@@ -111,7 +125,10 @@ mutate G4-public-unfrozen-install-passes "" "sed -i 's/npm ci/npm install/' .git
 # G4: a public repository has Dependabot alerts on (v6); GitHub's reading arrives as ALERTS.
 mutate G4-public-alerts-off G4 'true' PUBLIC=true ALERTS=false
 mutate G4-public-alerts-unread G4 'true' PUBLIC=true
-mutate G4-private-alerts-off-passes "" 'true' PUBLIC=false ALERTS=false
+# G4 (version 9.7): a private repository's alerts are checked too, as a new item that warns first.
+warns G4-private-alerts-off-warns G4 'true' PUBLIC=false ALERTS=false
+warns G4-private-alerts-unread-warns G4 'true' PUBLIC=false
+mutate G4-private-alerts-on-passes "" 'true' PUBLIC=false ALERTS=true
 mutate G4-private-no-dependabot G4 'rm .github/dependabot.yml' PUBLIC=false
 mutate G4-private-no-github-actions-ecosystem G4 "sed -i 's/package-ecosystem: github-actions/package-ecosystem: npm/' .github/dependabot.yml" PUBLIC=false
 # G4: Dependabot's docker updaters read Docker Hub only, so a docker or docker-compose entry
