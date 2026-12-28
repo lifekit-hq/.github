@@ -456,8 +456,8 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 - An amendment that adds a rule or makes one stricter raises the minor (`v9.1.0`), and its new
   items only warn. Only a release that turns due warnings into failures, or removes a rule's old
   form, raises the major (`v10.0.0`), and the standard ships at most one major per 90 days, counted
-  from its newest `vN.0.0` tag. Every release bumps the `standard-ref` defaults of `standard.yml`,
-  `health.yml`, `dependabot-auto-merge.yml` and `harness-sync.yml` to its exact tag in the same change, and Dependabot
+  from its newest `vN.0.0` tag. Every release bumps the `standard-ref` defaults of every workflow that
+  declares that input (`standard.yml`, `health.yml`, `dependabot-auto-merge.yml`, `explore.yml`, `harness-sync.yml`) to its exact tag in the same change, and Dependabot
   proposes the new tag in every repository.
 - A release that changes no rule raises the patch (`v9.0.1`) and bumps the same `standard-ref`
   defaults.
