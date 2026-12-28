@@ -11,8 +11,11 @@
 # Environment for sync: REF (the release tag the copy comes from), BASE (the pull request's base
 # branch, default main), BRANCH (default harness-sync/<skill>), GH_TOKEN for gh and git's push.
 #
-# actions-template-sync is not used: it merges the whole template repository's history and reads its
-# ignore file only from the template, so it cannot limit a sync to one folder.
+# AndreasAugustin/actions-template-sync was checked and not used: to limit it to one folder every
+# repository would carry its own ignore file, and a file the copy drops stays unless its non-default
+# force-deletion option is set. repo-file-sync-action needs a central config that writes to every
+# repository, which breaks the consumer-pulls rule. peter-evans/create-pull-request would replace only
+# the branch and pull request half below.
 set -euo pipefail
 
 skills=(fix-a-defect)
@@ -67,14 +70,16 @@ sync() {
   done
   cd "$dst"
   # The copy is written on the base branch's tree, so a current copy leaves nothing to commit.
+  # -f: a repository may ignore these paths (lifekit-stack ignores /.claude/skills); git add refuses
+  # an ignored path without it, and git status does not list one, so the staged diff decides.
   write_copy
-  if [[ -z "$(git status --porcelain -- "${paths[@]}")" ]]; then
+  git add -f -A -- "${paths[@]}"
+  if git diff --cached --quiet -- "${paths[@]}"; then
     echo "harness copy is current at $ref"
     return 0
   fi
   local branch=${BRANCH:-harness-sync/${skills[0]}}
   git checkout -q -B "$branch"
-  git add -A -- "${paths[@]}"
   git commit -q -m "chore(harness): sync ${skills[*]} at $ref"
   # The branch holds only this sync, so a newer tag replaces the open pull request's commit.
   git push -q --force origin "$branch"

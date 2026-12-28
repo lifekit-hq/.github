@@ -47,8 +47,7 @@ jobs:
     if: github.event_name == 'workflow_call'
     name: harness-sync.yml starts with the template's permissions
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     uses: ./.github/workflows/harness-sync.yml
     with:
       app-id: "0"

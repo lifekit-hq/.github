@@ -15,7 +15,7 @@ An event reaches you from one of five places:
 
 - a note from the shared error tracker (S5);
 - a failed run on `main`, through S5's failed-run rule;
-- a service-level alert (S6);
+- a service-level alert;
 - an overnight run's seed, the random-user run's recorded input that broke something;
 - a report from outside, such as a GitHub issue.
 
@@ -35,11 +35,11 @@ Pick one kind:
 | Code defect | A fix task. |
 | Expected, but logged too loudly | A logging fix: lower the level or filter the event, and keep the real failure visible. |
 | Outside outage (a provider, a registry, the host) | Wait, then check once it clears. Fix nothing in the code. |
-| Needs the owner (a credential, a payment, a choice) | One card that asks only for that. |
+| Needs the owner (a credential, a payment, a choice) | Ask the owner for only that. |
 
 Pick one severity:
 
-1. Money, data or security is wrong. It starts now and the work limit never holds it.
+1. Money, data or security is wrong. It starts now, ahead of other work.
 2. A journey is broken: a person cannot finish what the product is for.
 3. The rest.
 

@@ -307,8 +307,9 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   repository calls the new `harness-sync.yml` weekly and on demand with the release bot app's id and
   key; each run opens or updates one pull request that copies the skill folder at the caller's pinned
   tag and links `.claude/skills/fix-a-defect` to it, so a person or an agent opening Claude Code by
-  hand finds it. The script is `standard/harness-sync.sh`; actions-template-sync, which would merge
-  this repository's whole history, cannot limit a sync to one folder. F7 gains a warning, run in
+  hand finds it. The script is `standard/harness-sync.sh`; actions-template-sync would need
+  an ignore file in every repository to stay on one folder, and a file the copy drops stays unless
+  its non-default force-deletion option is set. F7 gains a warning, run in
   `check`, for a missing or changed copy; it fails from version 10 like every new item, and `F7:`
   waives it with a reason. Version 9.8.0 changes no other rule.
 - Version 9.9.0 adds U4, page scores, and S6, service levels, and the shared `lighthouse.yml` and
@@ -456,7 +457,7 @@ For repositories with a user interface, which the shared `standard.yml` takes as
   items only warn. Only a release that turns due warnings into failures, or removes a rule's old
   form, raises the major (`v10.0.0`), and the standard ships at most one major per 90 days, counted
   from its newest `vN.0.0` tag. Every release bumps the `standard-ref` defaults of `standard.yml`,
-  `health.yml` and `dependabot-auto-merge.yml` to its exact tag in the same change, and Dependabot
+  `health.yml`, `dependabot-auto-merge.yml` and `harness-sync.yml` to its exact tag in the same change, and Dependabot
   proposes the new tag in every repository.
 - A release that changes no rule raises the patch (`v9.0.1`) and bumps the same `standard-ref`
   defaults.

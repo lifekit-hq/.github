@@ -74,5 +74,22 @@ expect "the replaced copy is the source again" "" "$(git -C "$work/repo" show ha
 expect "the stray file is gone from the branch" "" "$(git -C "$work/repo" ls-tree -r --name-only harness-sync/fix-a-defect | grep extra.md || true)"
 expect "the repository's own skill is untouched" "own skill" "$(git -C "$work/repo" show harness-sync/fix-a-defect:.agents/skills/own/SKILL.md)"
 
+# A repository that ignores both synced paths (lifekit-stack ignores /.claude/skills) still gets its
+# pull request: the sync stages them by force and decides on the staged diff.
+git init -q --bare "$work/origin2.git"
+git clone -q "$work/origin2.git" "$work/ignoring" 2>/dev/null
+cd "$work/ignoring"
+git config user.name test
+git config user.email test@example.com
+git checkout -q -b main
+printf '/.claude/skills\n/.agents/skills/fix-a-defect\n' >.gitignore
+printf '# kept repo\n' >README.md
+git add -A && git commit -q -m init && git push -q origin main
+: >"$GH_LOG"; rm -f "$GH_OPEN"
+REF=v9.8.0 "$sync" sync "$source_root" "$work/ignoring"
+expect "an ignoring repository still gets one pull request" "1" "$(grep -c '^pr create ' "$GH_LOG")"
+expect "its branch carries both paths" $'.agents/skills/fix-a-defect/SKILL.md\n.claude/skills/fix-a-defect' \
+  "$(git -C "$work/ignoring" diff --name-only main harness-sync/fix-a-defect)"
+
 if (( fails )); then echo "$fails case(s) failed"; exit 1; fi
 echo "all cases passed"
