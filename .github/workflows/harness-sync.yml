@@ -7,12 +7,16 @@ name: Harness sync (reusable)
 # actions-template-sync is not used. The pull request is made with the release bot GitHub
 # App's token, never GITHUB_TOKEN, so its pushes run the caller's pull request checks.
 #
+# This weekly run reads the pin on the default branch, so it cannot move the copy on a Dependabot
+# pull request that moves the standard.yml pin, which F7 checks against the new tag. That half is
+# dependabot-auto-merge.yml's harness copy job, which pushes the copy onto that pull request.
+#
 # Call it weekly and on demand; the caller grants contents: read, since the app token does every write:
 #
 #   harness-sync:
 #     permissions:
 #       contents: read
-#     uses: lifekit-hq/.github/.github/workflows/harness-sync.yml@v9.11.2
+#     uses: lifekit-hq/.github/.github/workflows/harness-sync.yml@v9.11.3
 #     with:
 #       app-id: ${{ vars.RELEASE_APP_ID }}
 #     secrets:
@@ -34,7 +38,7 @@ on:
         description: "The tag the copy comes from. Callers leave it unset: the default is this workflow's own exact release tag, bumped in the same change that cuts a release."
         required: false
         type: string
-        default: "v9.11.2"
+        default: "v9.11.3"
       runner:
         description: "JSON runs-on value, e.g. \"ubuntu-24.04\" or [\"self-hosted\", \"linux\"]"
         required: false

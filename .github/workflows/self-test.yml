@@ -26,9 +26,9 @@ jobs:
       mode: git
 
   # The caller template's permissions starting the reusable workflow: GitHub refuses at startup a
-  # called workflow that asks for more than its caller grants, which no linter reads. The job
-  # itself is skipped by the reusable job's own author check. A Dependabot pull request skips this
-  # caller, since it would run for real here with no app key.
+  # called workflow that asks for more than its caller grants, which no linter reads. Its jobs are
+  # skipped by the decision job's own author check, which the harness copy job needs. A Dependabot
+  # pull request skips this caller, since it would run for real here with no app key.
   dependabot-auto-merge-starts:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     name: dependabot-auto-merge.yml starts with the template's permissions

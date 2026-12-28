@@ -2,7 +2,9 @@ name: Dependabot
 
 # REPO-STANDARD.md G4: a patch or minor update merges once the required checks pass; a major gets
 # the label `major`. The release bot's private key is a Dependabot secret too, because a
-# Dependabot pull request reads only those. Set auto-merge to false to label only.
+# Dependabot pull request reads only those. Set auto-merge to false to label only. A pull request
+# that moves the standard.yml pin also gets the shared harness skill's copy at the new tag (F7),
+# pushed as the release bot.
 
 on:
   pull_request:
@@ -19,7 +21,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: lifekit-hq/.github/.github/workflows/dependabot-auto-merge.yml@v9.11.2
+    uses: lifekit-hq/.github/.github/workflows/dependabot-auto-merge.yml@v9.11.3
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
     secrets:

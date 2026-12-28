@@ -14,8 +14,15 @@ name: Dependabot auto-merge (reusable)
 #   auto-merge on it; the run then fails instead of merging before any check ran.
 # - A later run that finds the pull request no longer routine (Dependabot refreshed a group that
 #   now holds a major or a 0.x minor) turns auto-merge off again.
-# - The caller triggers on pull_request and checks out no pull request code here, so nothing the
-#   pull request changes runs with the app's token.
+# - The caller triggers on pull_request. The decision job checks out no pull request code, so
+#   nothing the pull request changes runs with the app's token.
+# - The harness copy job keeps F7 from holding back a pull request that moves the standard.yml pin:
+#   it checks out the head, runs standard/harness-sync.sh bump from this repository's tag, and
+#   pushes the shared skill's copy at the new pin onto the pull request as the release bot (the
+#   script's header says when it pushes nothing). It runs nothing the pull request carries. The
+#   run that push starts finds the head commit is the release bot's: dependabot/fetch-metadata
+#   refuses a head commit Dependabot did not write, so that run keeps the decision made on
+#   Dependabot's own commit and only finds the copy current.
 
 on:
   workflow_call:
@@ -38,7 +45,7 @@ on:
         description: "Tag of lifekit-hq/.github the decision script is read from; leave unset"
         required: false
         type: string
-        default: "v9.11.2"
+        default: "v9.11.3"
     secrets:
       app-private-key:
         required: true
@@ -61,16 +68,32 @@ jobs:
           ref: ${{ inputs.standard-ref }}
           path: .standard
           persist-credentials: false
-      - id: metadata
-        uses: dependabot/fetch-metadata@v3
-        with:
-          github-token: ${{ github.token }}
       - uses: actions/create-github-app-token@v3
         id: app-token
         with:
           app-id: ${{ inputs.app-id }}
           private-key: ${{ secrets.app-private-key }}
+      - name: Read who wrote the head commit
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BOT: ${{ steps.app-token.outputs.app-slug }}[bot]
+        run: |
+          author=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA" --jq '.author.login // ""')
+          if [[ "$author" == "$BOT" ]]; then
+            echo "The head commit is the harness copy; the decision made on Dependabot's commit stands."
+            echo "harness-copy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "harness-copy=false" >> "$GITHUB_OUTPUT"
+          fi
+      - id: metadata
+        if: steps.head.outputs.harness-copy == 'false'
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: ${{ github.token }}
       - name: Label a major, auto-merge a patch or minor
+        if: steps.head.outputs.harness-copy == 'false'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
@@ -78,3 +101,43 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
           AUTO_MERGE: ${{ inputs.auto-merge }}
         run: .standard/standard/dependabot-merge.sh
+
+  # After the decision, so the run this push starts never cancels a decision not yet made.
+  harness-copy:
+    name: harness copy
+    needs: dependabot
+    if: ${{ !cancelled() && needs.dependabot.result != 'skipped' }}
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          app-id: ${{ inputs.app-id }}
+          private-key: ${{ secrets.app-private-key }}
+      # The commit the event names, not the branch tip: the push then lands only on what was read.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ steps.app-token.outputs.token }}
+      - uses: actions/checkout@v7
+        with:
+          repository: lifekit-hq/.github
+          ref: ${{ inputs.standard-ref }}
+          path: .standard
+          persist-credentials: false
+      - name: Commit as the release bot
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          id=$(gh api "/users/${SLUG}[bot]" --jq .id)
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+      - name: Carry the harness copy at the new standard pin
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: .standard/standard/harness-sync.sh bump "$GITHUB_WORKSPACE"
