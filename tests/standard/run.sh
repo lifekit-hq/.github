@@ -125,7 +125,7 @@ mutate G4-public-unfrozen-install-passes "" "sed -i 's/npm ci/npm install/' .git
 # G4: a public repository has Dependabot alerts on (v6); GitHub's reading arrives as ALERTS.
 mutate G4-public-alerts-off G4 'true' PUBLIC=true ALERTS=false
 mutate G4-public-alerts-unread G4 'true' PUBLIC=true
-# G4 (version 9.7): a private repository's alerts are checked too, as a new item that warns first.
+# G4 (version 9.11): a private repository's alerts are checked too, as a new item that warns first.
 warns G4-private-alerts-off-warns G4 'true' PUBLIC=false ALERTS=false
 warns G4-private-alerts-unread-warns G4 'true' PUBLIC=false
 mutate G4-private-alerts-on-passes "" 'true' PUBLIC=false ALERTS=true
@@ -231,7 +231,7 @@ mutate K3-listed-exception-file-gone K3 'true' K3_EXCEPTIONS="gone.ts=1100"
 # G10 (version 9.8): a repository with a user interface calls the shared explore.yml from a scheduled
 # workflow. A new item warns, so a missing call exits 0 with a warning that names it. Intent: the
 # overnight-run part of LIHG-88's plan (a warning item for ui: true repositories that call it nightly).
-g10_caller='printf "name: Explore\non:\n  schedule:\n    - cron: \"0 2 * * *\"\n      timezone: Europe/Dublin\npermissions: {}\njobs:\n  explore:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.11.3\n    with:\n      compose-file: compose.yml\n" > .github/workflows/explore.yml'
+g10_caller='printf "name: Explore\non:\n  schedule:\n    - cron: \"0 2 * * *\"\n      timezone: Europe/Dublin\npermissions: {}\njobs:\n  explore:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/explore.yml@v9.11.5\n    with:\n      compose-file: compose.yml\n" > .github/workflows/explore.yml'
 g10_ui='printf "# Product\n" > PRODUCT.md; printf "# Design\n" > DESIGN.md'
 mutate G10-ui-with-nightly-explore-passes "" "$g10_ui; $g10_caller" UI=true
 mutate G10-ui-without-explore-warns "" "$g10_ui" UI=true
@@ -244,7 +244,7 @@ if ! grep -q 'G10' <<<"$LAST_OUT"; then echo "ok   G10 is silent without a user 
 # U4 (version 9.9): a repository with a user interface calls the shared lighthouse.yml from a workflow
 # triggered by pull_request. It warns until the next major. Intent: the page-api-numbers part of
 # LIHG-88's plan (page scores on a pull request, warning first).
-u4_caller='printf "name: Lighthouse\non:\n  pull_request:\n    paths: [frontend/**]\nconcurrency:\n  group: lh\npermissions: {}\njobs:\n  lighthouse:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.11.3\n    with:\n      serve: npm start\n" > .github/workflows/lighthouse.yml'
+u4_caller='printf "name: Lighthouse\non:\n  pull_request:\n    paths: [frontend/**]\nconcurrency:\n  group: lh\npermissions: {}\njobs:\n  lighthouse:\n    permissions:\n      contents: read\n    uses: lifekit-hq/.github/.github/workflows/lighthouse.yml@v9.11.5\n    with:\n      serve: npm start\n" > .github/workflows/lighthouse.yml'
 u4_warns() { # u4_warns <name> <setup> <expected warning, or empty for none>
   mutate "$1" "" "$g10_ui; $2" UI=true
   if [[ -n "$3" ]]; then
@@ -348,6 +348,45 @@ for path in "$here"/../../.github/workflows/*.yml; do
     echo "FAIL $workflow standard-ref default '$default' is not v$version"; fails=$((fails + 1))
   fi
 done
+
+# Every item id the standard names is written out as an item, an adopted standard or a retired id.
+# Version 9.9.0's Adoption entry named S6, service levels, while section 8 stopped at S5.
+unwritten_items() { # <REPO-STANDARD.md>: ids it names that it never writes out
+  comm -23 <(grep -oE '\b[A-Z][0-9]{1,2}\b' "$1" | sort -u) \
+    <({ grep -oE '^- \[ \] \*\*[A-Z][0-9]+\*\*|^\| A[0-9]+ \|' "$1" | grep -oE '[A-Z][0-9]+'
+        grep 'are retired' "$1" | grep -oE '\b[A-Z][0-9]+\b'; } | sort -u)
+}
+root=$(cd "$here/../.." && pwd)
+standard_md="$root/REPO-STANDARD.md"
+unwritten=$(unwritten_items "$standard_md" | tr '\n' ' ')
+if [[ -z "$unwritten" ]]; then echo "ok   every item REPO-STANDARD.md names is written out"
+else echo "FAIL REPO-STANDARD.md names items it never writes out: $unwritten"; fails=$((fails + 1)); fi
+no_s6="$work/REPO-STANDARD-without-s6.md"
+sed '/^- \[ \] \*\*S6\*\*/,/^$/{/^$/!d}' "$standard_md" >"$no_s6"
+if [[ "$(unwritten_items "$no_s6")" == S6 ]]; then echo "ok   an item named but not written out is detected"
+else echo "FAIL the standard without S6's item went undetected"; fails=$((fails + 1)); fi
+
+# A comment that says which version brought an item names a version whose Adoption entry names that
+# item. The 9.9.0 bump replaced every 9.8.0, so G10's comment claimed the release after its own.
+mislabelled_items() { # <REPO-STANDARD.md> <file>...: each "ID (new in V)" or "ID (version V)" whose entry lacks ID, by path from the root
+  local md=$1 hit path label id v
+  shift
+  { grep -oHE '\b[A-Z][0-9]+ \((new in|version) [0-9]+(\.[0-9]+)*\)' "$@" || true; } | while IFS= read -r hit; do
+    path=${hit%%:*} && label=${hit#*:} && id=${label%% *} && v=${label##* } && v=${v%)}
+    awk -v v="$v" 'BEGIN { gsub(/\./, "[.]", v) } /^## / { keep = 0 }
+      /^- Version / { keep = $0 ~ ("^- Version " v "([.][0-9]+)*[ ,]") } keep' "$md" | grep -qE "\b$id\b" ||
+      echo "${path#"$root/"}: $label"
+  done
+}
+labelled=("$root"/standard/*.sh "$root"/standard/*.yml "$root"/tests/standard/*.sh "$root"/.github/workflows/*.yml)
+mislabelled=$(mislabelled_items "$standard_md" "${labelled[@]}")
+if [[ -z "$mislabelled" ]]; then echo "ok   every 'new in' label names the release that added its item"
+else echo "FAIL labels name a release whose Adoption entry lacks the item: $mislabelled"; fails=$((fails + 1)); fi
+g10_label="$work/check-g10-label.sh" wrong=9.9.0
+sed "s/^# G10 (new in [0-9.]*)/# G10 (new in $wrong)/" "$root/standard/check.sh" >"$g10_label"
+if [[ "$(mislabelled_items "$standard_md" "$g10_label")" == "$g10_label: G10 (new in $wrong)" ]]; then
+  echo "ok   a label naming the wrong release is detected"
+else echo "FAIL G10's comment labelled 9.9.0 went undetected"; fails=$((fails + 1)); fi
 
 # F7 (version 9.7): AGENTS.md names no retired home, and a gate a hook event other than PreToolUse and
 # PostToolUse runs is also run by a git hook or a CI job, because Infinitary runs only those two events.

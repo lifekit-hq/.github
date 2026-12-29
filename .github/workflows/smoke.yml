@@ -8,7 +8,7 @@ name: Smoke (reusable)
 #
 #   smoke:
 #     needs: deploy
-#     uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.11.2
+#     uses: lifekit-hq/.github/.github/workflows/smoke.yml@v9.11.5
 #     with:
 #       base-url: ${{ vars.FRONTEND_BASE_URL }}
 #       runner: '["self-hosted", "lifekit-vps"]'
