@@ -1,9 +1,9 @@
 # Repository gold standard
 
-Version 9.11.3. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
+Version 9.11.4. What every kept repository in lifekit-hq and dsdevq has. Version 5 rests on public
 standards: section 1 names each one, what we pick among its options and how it is held, and never
-restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.11.2, which
-fixed the smoke job's time limit; version 9.11.1 had fixed the weekly release's wait for checks; version 9.11.0 had added Dependabot alerts in a private repository to G4; version 9.10.0 had added the shared bug workflow; version 9.9.0 added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
+restates it. Sections 2 to 10 hold only the choices that are ours. It replaces version 9.11.3, which
+carried the shared skill's copy onto Dependabot's pin bumps; version 9.11.2 had fixed the smoke job's time limit; version 9.11.1 had fixed the weekly release's wait for checks; version 9.11.0 had added Dependabot alerts in a private repository to G4; version 9.10.0 had added the shared bug workflow; version 9.9.0 added U4, page scores, and S6, service levels; version 9.8.0 had added G10, the nightly exploration; version 9.7.0 had added F7, G9 and K5 and widened K1; version 9.6.1 fixed the weekly release; version 9.6.0
 added S5, error reporting for a running service; version 9.5.0 had added R3's CodeQL rule; version 9.4.0 had checked the subject a merge queue lands; version 9.3.1 fixed the weekly release on a merge queue; version 9.3.0 had made A6's cap read what lands; version 9.2.0
 added A9's check of dangerous workflows before merge; version 9.1.0 had added A6's cap on majors; version 9 had added a rule on the test environment (G8). Version 8 had replaced version 7, which
 let callers pin the major tag; it has them pin an exact release tag and makes a new item
@@ -216,8 +216,9 @@ Each kind of release has one test: does an app have to change anything? Only a y
       GitHub-hosted `ubuntu-24.04` runner. The run starts the repository's own compose file as a
       throwaway stack, loads test data (never production data) and signs in a test user. A random
       user (Playwright steered by fast-check's model-based runner) and an API fuzz (Schemathesis in
-      stateful mode against the OpenAPI document) run for the time budget, 20 minutes each by
-      default, from a seed that defaults to the run number. A step fails on an uncaught page error,
+      stateful mode against the OpenAPI document, after a coverage pass of its boundary values
+      outside the budget) run for the time budget, 20 minutes each by default, from a seed that
+      defaults to the run number. A step fails on an uncaught page error,
       a console error, a response of 500 or above or an empty main region; an API answer fails on a
       5xx or a broken schema. A failure prints its seed, its shortest path and the command that
       replays it, and keeps a scrubbed Playwright trace and the stack's error logs. A failed run on
@@ -306,6 +307,12 @@ For repositories with a user interface, which the shared `standard.yml` takes as
 
 ## Adoption
 
+- Version 9.11.4 changes no rule. It fixes G10's API fuzz on a slow or busy runner. Under the time
+  budget Schemathesis gives its coverage phase only a third of the run, and such a runner ran out
+  of it before the OpenAPI document's boundary and schema-breaking values went out, so a 5xx on one
+  of them was missed. `explore/api-fuzz/run.sh` now runs a coverage pass without the budget first,
+  then the same time-budgeted run as before; the job takes one coverage pass longer. A repository
+  that calls `explore.yml` moves its pin to `v9.11.4` to get the fix.
 - Version 9.11.3 makes a Dependabot pull request that moves the `standard.yml` pin carry the shared
   skill's copy at the new tag. F7's check compares the copy with the tag `standard.yml` is pinned
   to, so from version 10 such a pull request would fail until the copy moved too, while the weekly

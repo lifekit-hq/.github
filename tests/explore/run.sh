@@ -96,7 +96,9 @@ if ((status == 0)); then ok "the page without the throw passes"; else
 fi
 
 # --- API fuzz ---
-run_fuzz() { EXPLORE_OPENAPI_URL="http://127.0.0.1:$PORT/openapi.json" EXPLORE_API_BASE_URL="http://127.0.0.1:$PORT" EXPLORE_MINUTES=1 EXPLORE_SEED=1 EXPLORE_RESULTS="$work/fuzz" "$explore/api-fuzz/run.sh"; }
+# Schemathesis keeps a crash cache in its working directory; running in the throwaway folder starts
+# each run without one, as on the hosted runner, and leaves none in the working copy.
+run_fuzz() ( cd "$work" && EXPLORE_OPENAPI_URL="http://127.0.0.1:$PORT/openapi.json" EXPLORE_API_BASE_URL="http://127.0.0.1:$PORT" EXPLORE_MINUTES=1 EXPLORE_SEED=1 EXPLORE_RESULTS="$work/fuzz" "$explore/api-fuzz/run.sh" )
 serve "$work/safe" BUG=1
 status=0
 run_fuzz >"$work/fuzz-bug.log" 2>&1 || status=$?
